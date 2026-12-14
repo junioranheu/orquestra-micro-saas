@@ -15,6 +15,7 @@ import styles from './index.module.scss';
 interface iProps {
     me: iMe | undefined;
     showButtonAbsolute: boolean;
+    isDisabled: boolean;
 }
 
 interface iMessage {
@@ -24,7 +25,7 @@ interface iMessage {
 
 export const TIPPY_CHATBOT = `Converse com o ${SYSTEM.MASCOT} e tire todas suas dúvidas sobre o ${SYSTEM.NAME}!`;
 
-export default function ChatBot({ me, showButtonAbsolute }: iProps) {
+export default function ChatBot({ me, showButtonAbsolute, isDisabled }: iProps) {
 
     const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY;
 
@@ -37,7 +38,7 @@ export default function ChatBot({ me, showButtonAbsolute }: iProps) {
     const conversationRef = useRef<any[]>([]);
 
     useEffect(() => {
-        if (hasGreetedRef.current || !me?.userName) {
+        if (isDisabled || hasGreetedRef.current || !me?.userName) {
             return;
         }
 
@@ -59,7 +60,7 @@ export default function ChatBot({ me, showButtonAbsolute }: iProps) {
     async function handleSendMessage(e?: FormEvent) {
         e?.preventDefault();
 
-        if (!input.trim()) {
+        if (isDisabled || !input.trim()) {
             return;
         }
 
@@ -174,56 +175,75 @@ export default function ChatBot({ me, showButtonAbsolute }: iProps) {
         <div className={styles.chatbotWrapper}>
             {
                 isOpenChatbot ? (
-                    <div className={styles.window}>
-                        <div className={styles.header}>
-                            <div className={styles.headerTitle}>{SYSTEM.MASCOT}, seu assistente virtual</div>
+                    isDisabled ? (
+                        <div className={styles.window}>
+                            <div className={styles.header}>
+                                <div className={styles.headerTitle}>{SYSTEM.MASCOT}, seu assistente virtual</div>
 
-                            <Tippy content='Fechar'>
-                                <button className={styles.closeBtn} onClick={() => setIsOpenChatbot(false)}>×</button>
-                            </Tippy>
+                                <Tippy content='Fechar'>
+                                    <button className={styles.closeBtn} onClick={() => setIsOpenChatbot(false)}>×</button>
+                                </Tippy>
+                            </div>
+
+                            <div className={styles.body}>
+                                <div className={styles.disabledNotice} role='status'>
+                                    <strong>Chat desativado</strong>
+                                    <span>O assistente virtual está temporariamente indisponível.</span>
+                                </div>
+                            </div>
                         </div>
+                    ) : (
+                        <div className={styles.window}>
+                            <div className={styles.header}>
+                                <div className={styles.headerTitle}>{SYSTEM.MASCOT}, seu assistente virtual</div>
 
-                        <div className={styles.body}>
-                            {
-                                messages.map((msg, i) => (
-                                    <div key={i} className={`${styles.messageRow} ${msg.role === 'user' ? 'user' : 'bot'}`}>
-                                        <div
-                                            className={`${styles.bubble} ${msg.role === 'user' ? styles.user : styles.bot}`}
-                                            dangerouslySetInnerHTML={{ __html: msg.text }}
-                                        />
-                                    </div>
-                                ))
-                            }
+                                <Tippy content='Fechar'>
+                                    <button className={styles.closeBtn} onClick={() => setIsOpenChatbot(false)}>×</button>
+                                </Tippy>
+                            </div>
 
-                            <div ref={chatEndRef} />
-                        </div>
-
-                        <form onSubmit={handleSendMessage} className={styles.footer}>
-                            <input
-                                className={styles.input}
-                                type='text'
-                                value={input}
-                                onChange={(e) => setInput(e.target.value)}
-                                placeholder='Digite uma mensagem...'
-                            />
-
-                            <button className={styles.sendBtn} type='submit' disabled={loading}>
+                            <div className={styles.body}>
                                 {
-                                    loading ? (
-                                        <Tippy content='Estou pensando... pera aí'>
-                                            <div className={styles.loading}>
-                                                <div className={styles.dot}></div>
-                                                <div className={styles.dot}></div>
-                                                <div className={styles.dot}></div>
-                                            </div>
-                                        </Tippy>
-                                    ) : (
-                                        <span>Enviar</span>
-                                    )
+                                    messages.map((msg, i) => (
+                                        <div key={i} className={`${styles.messageRow} ${msg.role === 'user' ? 'user' : 'bot'}`}>
+                                            <div
+                                                className={`${styles.bubble} ${msg.role === 'user' ? styles.user : styles.bot}`}
+                                                dangerouslySetInnerHTML={{ __html: msg.text }}
+                                            />
+                                        </div>
+                                    ))
                                 }
-                            </button>
-                        </form>
-                    </div>
+
+                                <div ref={chatEndRef} />
+                            </div>
+
+                            <form onSubmit={handleSendMessage} className={styles.footer}>
+                                <input
+                                    className={styles.input}
+                                    type='text'
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    placeholder='Digite uma mensagem...'
+                                />
+
+                                <button className={styles.sendBtn} type='submit' disabled={loading}>
+                                    {
+                                        loading ? (
+                                            <Tippy content='Estou pensando... pera aí'>
+                                                <div className={styles.loading}>
+                                                    <div className={styles.dot}></div>
+                                                    <div className={styles.dot}></div>
+                                                    <div className={styles.dot}></div>
+                                                </div>
+                                            </Tippy>
+                                        ) : (
+                                            <span>Enviar</span>
+                                        )
+                                    }
+                                </button>
+                            </form>
+                        </div>
+                    )
                 ) : (
                     showButtonAbsolute && (
                         <Tippy content={TIPPY_CHATBOT} placement='left'>

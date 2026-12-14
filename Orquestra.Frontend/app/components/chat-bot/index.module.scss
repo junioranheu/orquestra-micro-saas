@@ -5,6 +5,26 @@
     z-index: 999;
     font-family: inherit;
 
+    .disabledNotice {
+        width: 100%;
+        padding: 14px 16px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: var(--gray-dark);
+        background: var(--white-og);
+        border: 1px solid var(--gray-light);
+        border-radius: var(--border-radius-sm);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+        font-size: 0.9rem;
+        line-height: 1.4;
+
+        strong {
+            color: var(--main);
+        }
+    }
+
     .bubbleButton {
         // background: var(--main);
         // border: none;

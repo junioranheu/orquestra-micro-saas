@@ -147,7 +147,11 @@ export default function Sidebar({ me }: iProps) {
 
             {
                 showChatbot && (
-                    <ChatBot me={me} showButtonAbsolute={false} />
+                    <ChatBot
+                        me={me}
+                        showButtonAbsolute={false}
+                        isDisabled={true}
+                    />
                 )
             }
         </Fragment>
