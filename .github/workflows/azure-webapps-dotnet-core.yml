@@ -18,7 +18,8 @@ on:
   workflow_dispatch:
 
 env:
-  DOTNET_VERSION: '10.x'           
+  DOTNET_VERSION: '11.x'
+  DOTNET_TEST_RUNNER: 'Microsoft.Testing.Platform'
   BUILD_CONFIGURATION: 'Release'   
   AZURE_WEBAPP_NAME: 'orquestra-api-linux'  
   AZURE_WEBAPP_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}  
@@ -49,11 +50,11 @@ jobs:
 
       # 5️⃣ Executa testes unitários
       - name: Run unit tests
-        run: dotnet test Orquestra.UnitTests/Orquestra.UnitTests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --verbosity normal
+        run: dotnet test --project Orquestra.UnitTests/Orquestra.UnitTests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --verbosity normal
 
       # 6️⃣ Executa testes de integração
       - name: Run integration tests
-        run: dotnet test Orquestra.IntegrationTests/Orquestra.IntegrationTests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --verbosity normal
+        run: dotnet test --project Orquestra.IntegrationTests/Orquestra.IntegrationTests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --verbosity normal
 
       # 7️⃣ Publica projeto API
       - name: Publish API project
