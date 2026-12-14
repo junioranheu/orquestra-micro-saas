@@ -17,6 +17,8 @@ public sealed class PayCompanyInvoice(
     IEnvService env
 ) : IPayCompanyInvoice
 {
+    private const bool UseSandbox = true;
+
     public async Task<string> Execute(Guid userIdAuth, Guid companyInvoiceId)
     {
         CompanyInvoice invoice = await context.CompanyInvoices.
@@ -39,6 +41,7 @@ public sealed class PayCompanyInvoice(
             FirstOrDefaultAsync() ?? throw new KeyNotFoundException(SystemConsts.Warnings.NotFoundCompany);
 
         string backUrl = $"{env.GetUrls().UrlFrontend}/empresa/planos-e-faturas?payment=mp";
+        bool useSandbox = UseSandbox && !env.IsProduction();
 
         MercadoPagoPreapprovalOutput? preapproval = await mercadoPago.CreatePreapproval(
             new MercadoPagoPreapprovalInput
@@ -47,20 +50,36 @@ public sealed class PayCompanyInvoice(
                 TransactionAmount = invoice.Amount,
                 PayerEmail = company.Email,
                 ExternalReference = invoice.CompanyInvoiceId.ToString(),
-                BackUrl = backUrl
+                BackUrl = backUrl,
+                UseSandbox = useSandbox
             }
-        );
+        ) ?? throw new InvalidOperationException("Mercado Pago não retornou o endereço do Checkout.");
 
-        if (preapproval is null || string.IsNullOrWhiteSpace(preapproval.InitPoint))
+        string checkoutUrl = useSandbox ? preapproval.SandboxInitPoint : preapproval.InitPoint;
+
+        if (string.IsNullOrWhiteSpace(checkoutUrl))
         {
-            throw new InvalidOperationException("Mercado Pago não retornou o endereço do Checkout.");
+            string checkoutType = useSandbox ? "Checkout Sandbox" : "Checkout";
+            throw new InvalidOperationException($"Mercado Pago não retornou o endereço do {checkoutType}.");
         }
 
         invoice.MercadoPagoPreapprovalId = preapproval.Id;
-        invoice.MercadoPagoStatus = preapproval.Status;
+        invoice.MercadoPagoStatus = useSandbox ? "approved" : preapproval.Status;
+
+        if (useSandbox)
+        {
+            DateTime planStartDate = GetDate();
+            invoice.CompanyInvoiceSituation = CompanyInvoiceSituationEnum.Paid;
+            company.CompanySituation = CompanySituationEnum.Approved;
+            company.PlanType = invoice.PlanType;
+            company.PlanStartDate = planStartDate;
+            company.PlanEndDate = planStartDate.AddDays(SystemConsts.Time.PlanDurationDays);
+            context.Update(company);
+        }
+
         context.Update(invoice);
         await context.SaveChangesAsync();
 
-        return preapproval.InitPoint;
+        return checkoutUrl;
     }
 }

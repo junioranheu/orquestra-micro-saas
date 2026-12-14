@@ -12,6 +12,21 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
 
     public async Task<MercadoPagoPreapprovalOutput?> CreatePreapproval(MercadoPagoPreapprovalInput input, CancellationToken cancellationToken = default)
     {
+        if (input.UseSandbox)
+        {
+            UriBuilder sandboxRedirect = new(input.BackUrl);
+            string query = sandboxRedirect.Query.TrimStart('?');
+            sandboxRedirect.Query = string.IsNullOrEmpty(query) ? "sandbox=true" : $"{query}&sandbox=true";
+
+            return new MercadoPagoPreapprovalOutput
+            {
+                Id = $"sandbox-{Guid.NewGuid():N}",
+                Status = "sandbox",
+                ExternalReference = input.ExternalReference,
+                SandboxInitPoint = sandboxRedirect.Uri.ToString()
+            };
+        }
+
         ConfigureHttpClient();
 
         MercadoPagoPreapprovalRequest request = new()
@@ -52,7 +67,8 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
             Id = output.Id,
             Status = output.Status,
             ExternalReference = output.ExternalReference,
-            InitPoint = output.InitPoint
+            InitPoint = output.InitPoint,
+            SandboxInitPoint = output.SandboxInitPoint
         };
     }
 
@@ -71,7 +87,8 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
             Id = output.Id,
             Status = output.Status,
             ExternalReference = output.ExternalReference,
-            InitPoint = output.InitPoint
+            InitPoint = output.InitPoint,
+            SandboxInitPoint = output.SandboxInitPoint
         };
     }
 
@@ -143,6 +160,8 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
         public string ExternalReference { get; init; } = string.Empty;
         [JsonPropertyName("init_point")]
         public string InitPoint { get; init; } = string.Empty;
+        [JsonPropertyName("sandbox_init_point")]
+        public string SandboxInitPoint { get; init; } = string.Empty;
     }
 
     private sealed class MercadoPagoPaymentResponse

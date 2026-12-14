@@ -8,6 +8,7 @@ namespace Orquestra.Infrastructure.Services.Env;
 public class EnvService(IWebHostEnvironment env, IConfiguration configuration) : IEnvService
 {
     private readonly bool _isDevelopment = env.IsDevelopment();
+    private readonly bool _isProduction = env.IsProduction();
     private readonly IConfiguration _configuration = configuration;
 
     public bool IsDevelopment()
@@ -17,7 +18,7 @@ public class EnvService(IWebHostEnvironment env, IConfiguration configuration) :
 
     public bool IsProduction()
     {
-        return !_isDevelopment;
+        return _isProduction;
     }
 
     public EnvOutput GetUrls()

@@ -1,2 +1,0 @@
-- verificar porque um request roda dois /me
-- refatorar os inputs

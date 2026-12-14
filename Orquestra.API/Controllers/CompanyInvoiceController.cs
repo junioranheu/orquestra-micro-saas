@@ -53,9 +53,7 @@ public class CompanyInvoiceController(
     [HttpPost("MercadoPago/Webhook")]
     public async Task<IActionResult> MercadoPagoWebhook([FromBody] JsonElement payload, CancellationToken cancellationToken)
     {
-        string resourceType = payload.TryGetProperty("type", out JsonElement type) ?
-             type.GetString() ?? string.Empty :
-            string.Empty;
+        string resourceType = payload.TryGetProperty("type", out JsonElement type) ? type.GetString() ?? string.Empty : string.Empty;
 
         string resourceId = payload.TryGetProperty("data", out JsonElement data) &&
              data.TryGetProperty("id", out JsonElement id) ? id.ToString() : string.Empty;
