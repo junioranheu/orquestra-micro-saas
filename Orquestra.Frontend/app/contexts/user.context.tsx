@@ -2,6 +2,7 @@
 import { CONSTS_AUTH, iMe, iMeSimple } from '@/app/api/consts/auth';
 import { Fetch } from '@/app/api/fetch';
 import { USER_ROLE_ENUM } from '@/app/enums/userRoleEnum';
+import { markSessionExpiryNotice } from '@/app/functions/session.expiry.notice';
 import { createContext, Dispatch, ReactNode, SetStateAction, useEffect, useState } from 'react';
 
 export interface iAuthUser {
@@ -43,6 +44,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 return;
             }
 
+            markSessionExpiryNotice();
             setAuth({
                 userId: me.userId,
                 fullName: me.userName,

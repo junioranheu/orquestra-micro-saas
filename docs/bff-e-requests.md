@@ -41,7 +41,7 @@ O handler `app/api/bff/[...path]/route.ts` aceita `GET`, `POST`, `PUT`, `PATCH` 
 
 ## Cookies e autenticação
 
-O cookie de autenticação é `HttpOnly`, portanto o código cliente não pode lê-lo. O BFF examina os cookies emitidos pela API e sincroniza somente `COOKIE_AUTH_BACK` como cookie same-origin, com `HttpOnly`, `Secure`, `SameSite=Lax` e `Path=/`. Cookies de outros tipos não são retransmitidos pelo handler.
+O cookie de autenticação é `HttpOnly`, portanto o código cliente não pode lê-lo. O BFF examina os cookies emitidos pela API e sincroniza somente `COOKIE_AUTH_BACK` como cookie same-origin, com `HttpOnly`, `Secure`, `SameSite=Lax` e `Path=/`, preservando a data de expiração que a API definiu. Cookies de outros tipos não são retransmitidos pelo handler.
 
 Não inclua JWT em `localStorage`, `sessionStorage`, parâmetros de URL nem headers montados no código cliente. O navegador administra o cookie e o envia ao endpoint same-origin do BFF.
 

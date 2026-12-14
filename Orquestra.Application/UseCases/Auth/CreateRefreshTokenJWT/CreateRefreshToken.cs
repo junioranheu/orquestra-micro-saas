@@ -25,9 +25,17 @@ public sealed class CreateRefreshToken(Context context, IJwtTokenGenerator jwtTo
         }
 
         User user = await GetUser(userIdAuth);
+        List<RefreshToken> activeRefreshTokens = await _getRefreshToken.GetAllNotRevokedTokens(userIdAuth);
+        DateTime now = GetDate();
+
+        DateTime? sessionExpiresAt = activeRefreshTokens.
+            Where(x => x.ExpiredDate > now).
+            Max(x => x.ExpiredDate) ?? throw new SecurityTokenException("Refresh token inválido, autentique-se novamente.");
 
         // Gere novo JWT e refresh token;
         (string newJwtToken, RefreshToken refreshToken, CookieOptions cookieOptions) = _jwtTokenGenerator.GenerateToken(userIdAuth: user.UserId, name: user.FullName, email: user.Email, role: user.Role);
+        refreshToken.ExpiredDate = sessionExpiresAt;
+        cookieOptions.Expires = sessionExpiresAt;
 
         // Revogue os antigos refresh tokens inválidos;
         await Update(userIdAuth, mustCheckForValidRefreshTokens: true);

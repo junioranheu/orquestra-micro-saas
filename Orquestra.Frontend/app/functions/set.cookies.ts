@@ -4,6 +4,7 @@ import { CONSTS_USER, iUser, iUserInput } from '@/app/api/consts/user';
 import { Fetch } from '@/app/api/fetch';
 import ROUTES from '@/app/consts/routes';
 import { iAuthUser } from '@/app/contexts/user.context';
+import { clearSessionExpiryNotice, markSessionExpiryNotice } from '@/app/functions/session.expiry.notice';
 import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { Dispatch, SetStateAction } from 'react';
 
@@ -28,6 +29,8 @@ export async function handleSetCookieAndLogin({ type, user, setAuth, router, set
         return;
     }
 
+    markSessionExpiryNotice();
+
     setAuth({
         userId: result.userId,
         fullName: result.fullName,
@@ -45,6 +48,7 @@ interface iRemoveProps {
 
 export async function handleRemoveCookieAndLogout({ setAuth, router }: iRemoveProps) {
     try {
+        clearSessionExpiryNotice();
         await Fetch.delete({ url: CONSTS_AUTH.logout });
     } finally {
         setAuth(null);

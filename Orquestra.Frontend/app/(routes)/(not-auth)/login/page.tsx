@@ -15,6 +15,7 @@ import Tippy from '@/app/components/tool-tip';
 import ROUTES from '@/app/consts/routes';
 import SYSTEM from '@/app/consts/system';
 import { handleCheckIsSupportedBrowser } from '@/app/functions/check.browser';
+import { consumeSessionExpiryNotice } from '@/app/functions/session.expiry.notice';
 import { handleSetCookieAndLogin } from '@/app/functions/set.cookies';
 import swal from '@/app/functions/swal';
 import useApiGetBuildVersion from '@/app/hooks/api/useApiGetBuildVersion';
@@ -25,7 +26,7 @@ import useTitle from '@/app/hooks/useTitle';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, KeyboardEvent, useRef, useState } from 'react';
+import { Fragment, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import LoginModalRecuperarSenha from './modal/recuperar-senha';
 import styles from './page.module.scss';
 
@@ -42,6 +43,30 @@ export default function Login() {
 
     const isIncognito = useIsIncognito({ mustShowModalIfIncognito: true });
     const refButton = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        const loginUrl = new URL(window.location.href);
+        const wasRedirectedAfterSessionExpiry = loginUrl.searchParams.get(SYSTEM.SESSION_EXPIRED_QUERY) === 'true';
+
+        if (!wasRedirectedAfterSessionExpiry) {
+            return;
+        }
+
+        // O marcador diferencia uma sessão expirada de um visitante sem login.
+        const hadSession = consumeSessionExpiryNotice();
+        loginUrl.searchParams.delete(SYSTEM.SESSION_EXPIRED_QUERY);
+        router.replace(`${loginUrl.pathname}${loginUrl.search}${loginUrl.hash}`);
+
+        if (!hadSession) {
+            return;
+        }
+
+        void swal({
+            title: 'Sessão expirada',
+            content: 'Sua sessão expirou. Entre novamente para continuar.',
+            icon: 'warning'
+        });
+    }, [router]);
 
     function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
         if (e.key === 'Enter') {

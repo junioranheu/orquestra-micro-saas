@@ -20,16 +20,6 @@ import { NextRequest, NextResponse } from 'next/server';
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL_BASE as string;
 
 /**
- * Expiração do refresh token em segundos.
- *
- * 60 segundos
- * 60 minutos
- * 24 horas
- * 14 dias
- */
-const REFRESH_TOKEN_EXPIRATION_IN_SECONDS = 60 * 60 * 24 * 14;
-
-/**
  * Header utilizado por browsers
  * para marcar cookies expirados.
  */
@@ -310,9 +300,20 @@ function syncAuthCookie(upstreamResponse: Response, nextResponse: NextResponse) 
          */
         nextResponse.cookies.set(SYSTEM.COOKIE_AUTH_BACK, cookieValue, {
             ...COOKIE_OPTIONS,
-            maxAge: REFRESH_TOKEN_EXPIRATION_IN_SECONDS,
+            ...getCookieExpiration(setCookie),
         });
     }
+}
+
+function getCookieExpiration(setCookieHeader: string): { expires?: Date } {
+    const expiresAttribute = setCookieHeader.match(/(?:^|;)\s*expires=([^;]+)/i)?.[1];
+
+    if (!expiresAttribute) {
+        return {};
+    }
+
+    const expires = new Date(expiresAttribute);
+    return Number.isNaN(expires.getTime()) ? {} : { expires };
 }
 
 /**

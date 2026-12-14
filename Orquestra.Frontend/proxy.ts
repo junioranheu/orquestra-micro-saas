@@ -46,7 +46,14 @@ export async function proxy(request: NextRequest) {
 
     // #2 - Rotas públicas que são bloqueadas caso o usuário não tenha um token;
     if (!token) {
-        return isPublicPathBlockedWithToken ? NextResponse.next() : NextResponse.redirect(new URL(ROUTES.LOGIN, request.url));
+        if (isPublicPathBlockedWithToken) {
+            return NextResponse.next();
+        }
+
+        const loginUrl = new URL(ROUTES.LOGIN, request.url);
+        loginUrl.searchParams.set(SYSTEM.SESSION_EXPIRED_QUERY, 'true');
+
+        return NextResponse.redirect(loginUrl);
     }
 
     // #3 - Com token: redireciona home ('/') e rotas públicas para dashboard;
@@ -58,7 +65,10 @@ export async function proxy(request: NextRequest) {
     const access = await handleCheckUserAccess(pathname, request);
 
     if (access.result === 'unauthenticated') {
-        return withAuthCookieUpdate(NextResponse.redirect(new URL(ROUTES.LOGIN, request.url)), access.authCookieUpdate);
+        const loginUrl = new URL(ROUTES.LOGIN, request.url);
+        loginUrl.searchParams.set(SYSTEM.SESSION_EXPIRED_QUERY, 'true');
+
+        return withAuthCookieUpdate(NextResponse.redirect(loginUrl), access.authCookieUpdate);
     }
 
     if (access.result === 'unavailable') {
@@ -76,7 +86,7 @@ export const config = {
     matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };
 
-type AuthCookieUpdate = { value: string; maxAge: number } | { value: ''; maxAge: 0 };
+type AuthCookieUpdate = { value: string; expires?: Date; maxAge?: number };
 
 type RouteAccess = {
     result: 'allowed' | 'denied' | 'unauthenticated' | 'unavailable';
@@ -152,17 +162,25 @@ function getAuthCookieUpdate(response: Response): AuthCookieUpdate | undefined {
         return { value: '', maxAge: 0 };
     }
 
-    return { value, maxAge: 60 * 60 * 24 * 14 };
+    const expiresAttribute = cookieHeader.match(/(?:^|;)\s*expires=([^;]+)/i)?.[1];
+    const expires = expiresAttribute ? new Date(expiresAttribute) : undefined;
+
+    return {
+        value,
+        ...(expires && !Number.isNaN(expires.getTime()) ? { expires } : {})
+    };
 }
 
 function withAuthCookieUpdate(response: NextResponse, cookieUpdate?: AuthCookieUpdate) {
     if (cookieUpdate) {
-        response.cookies.set(SYSTEM.COOKIE_AUTH_BACK, cookieUpdate.value, {
+        const { value, ...expirationOptions } = cookieUpdate;
+
+        response.cookies.set(SYSTEM.COOKIE_AUTH_BACK, value, {
             httpOnly: true,
             secure: true,
             sameSite: 'lax',
             path: '/',
-            maxAge: cookieUpdate.maxAge
+            ...expirationOptions
         });
     }
 

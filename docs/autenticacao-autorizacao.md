@@ -19,10 +19,11 @@ O frontend mantém os dados visuais da sessão apenas em memória. Ao iniciar, c
 
 ## Renovação e logout
 
-- O `TokenRefreshMiddleware` roda antes da autenticação. Quando o JWT está expirado ou prestes a expirar, tenta gerar outro usando o refresh token persistido.
+- O `TokenRefreshMiddleware` roda antes da autenticação. Quando o JWT expira, tenta gerar outro usando o refresh token persistido, sem estender a data de expiração absoluta da sessão iniciada no login.
 - O JWT Bearer valida assinatura, emissor, audiência e validade. O token renovado também é usado para autenticar a solicitação que disparou a renovação.
-- A renovação atualiza o cookie na resposta; o BFF sincroniza a alteração no navegador.
+- A renovação atualiza o cookie na resposta; o BFF sincroniza no navegador a data de expiração enviada pela API.
 - `DELETE /api/bff/api/Auth` encerra a sessão no back-end e o BFF remove o cookie.
+- Se a sessão expirar ao navegar para uma rota protegida, o frontend redireciona ao login e mostra um aviso único quando havia uma sessão ativa naquela aba.
 - Se a autenticação falhar, a API pode responder `401` (não autenticado) ou `419` (sessão expirada/inválida).
 
 ## Autorização
