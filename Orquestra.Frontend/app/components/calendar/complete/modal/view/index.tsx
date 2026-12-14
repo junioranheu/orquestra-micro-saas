@@ -18,9 +18,8 @@ import SYSTEM from '@/app/consts/system';
 import { DATE_STYLE, handleFormatDate, handleFormatDateToInputValue, handleFormatTimeToInputValue, handleIsBeforeTodayWithTime } from '@/app/functions/format.date';
 import { handleToBrazilDate } from '@/app/functions/get.date.brazil';
 import { handleGetFirstName } from '@/app/functions/get.formatUserName';
-import handleGetPropName from '@/app/functions/get.propName';
 import { handleNormalizeGuidArrayField, handleNormalizeGuidField } from '@/app/functions/normalize.guid';
-import { handleClearFormData, handleLoopFormData, handleSetDropdownOption } from '@/app/functions/set.formState';
+import { handleClearFormData, handleLoopFormData } from '@/app/functions/set.formState';
 import swal from '@/app/functions/swal';
 import toast from '@/app/functions/toast';
 import { handleTransformArrayToDropdownOptionsGuid } from '@/app/functions/transform.arrayToDropdownOptions';
@@ -172,11 +171,6 @@ export default function ModalCalendarView({ isOpen, setIsModalOpen, type, me, ev
         });
     }, [isOpen, type, event, companyUsers, clients, scheduleStatusEnum, router, setIsModalOpen, handleClose]);
 
-    const setCompanyUsersIdOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.usersIds)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setClientIdOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.clientId)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setPaymentTypeOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.paymentType)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setScheduleStatusOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.scheduleStatus)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setScheduleTypeOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.scheduleType)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     async function handleSave() {
         if ((!formData.clientId || formData?.clientId === SYSTEM.EMPTY_GUID) || !formData.dateStart || !formData.timeStart || !formData.dateEnd || !formData.timeEnd || !formData.scheduleStatus || !formData.scheduleType) {
@@ -331,11 +325,11 @@ export default function ModalCalendarView({ isOpen, setIsModalOpen, type, me, ev
                 <main className={styles.modalContent}>
                     <div className={`${isModalGrid ? styles.grid : 'modal-layout-flex'}`}>
                         <div className={`${styles.div} ${styles.full}`}>
-                            <DropDownCliente editing={editing} clientsDropDown={clientsDropDown} setClientIdOption={setClientIdOption} clientId={formData.clientId ?? Guid.EMPTY} isObligatory={true} showNewClientButton={true} />
+                            <DropDownCliente editing={editing} clientsDropDown={clientsDropDown} formData={formData} setFormData={setFormData} clientId={formData.clientId ?? Guid.EMPTY} isObligatory={true} showNewClientButton={true} />
                         </div>
 
-                        <Dropdown title='Tipo de agendamento' options={scheduleTypeEnum ?? []} selectedOption={scheduleTypeEnum?.find(x => x.value.toString() === formData.scheduleType?.toString())} setSelectedOption={setScheduleTypeOption} isDisabled={!editing} isObligatory={true} />
-                        <Dropdown title='Status' options={scheduleStatusEnum ?? []} selectedOption={scheduleStatusEnum?.find(x => x.value.toString() === formData.scheduleStatus?.toString())} setSelectedOption={setScheduleStatusOption} isDisabled={!editing || (type === 'create')} isObligatory={true} />
+                        <Dropdown title='Tipo de agendamento' options={scheduleTypeEnum ?? []} fieldName='scheduleType' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
+                        <Dropdown title='Status' options={scheduleStatusEnum ?? []} fieldName='scheduleStatus' formData={formData} setFormData={setFormData} isDisabled={!editing || (type === 'create')} isObligatory={true} />
                         <InputMask title='Data de início' type='date' fieldName='dateStart' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
                         <InputMask title='Hora de início' type='time' fieldName='timeStart' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
                         <InputMask title='Data e hora de encerramento' type='date' fieldName='dateEnd' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
@@ -345,8 +339,9 @@ export default function ModalCalendarView({ isOpen, setIsModalOpen, type, me, ev
                             title='Colaboradores da equipe'
                             options={companyUsersDropDown ?? []}
                             isMultiple={true}
-                            selectedOption={formData.usersIds ?? []}
-                            setSelectedOption={setCompanyUsersIdOption}
+                            fieldName='usersIds'
+                            formData={formData}
+                            setFormData={setFormData}
                             isDisabled={!editing}
                         />
 
@@ -358,7 +353,7 @@ export default function ModalCalendarView({ isOpen, setIsModalOpen, type, me, ev
                         <InputMask title='Valor recebido' type='number' fieldName='amountReceived' formData={formData} setFormData={setFormData} isDisabled={!editing} />
 
                         <div className={`${styles.div} ${styles.full}`}>
-                            <Dropdown title='Tipo de pagamento' options={paymentTypeEnum ?? []} selectedOption={paymentTypeEnum?.find(x => x.value.toLocaleString() === formData.paymentType?.toString())} setSelectedOption={setPaymentTypeOption} isDisabled={!editing} />
+                            <Dropdown title='Tipo de pagamento' options={paymentTypeEnum ?? []} fieldName='paymentType' formData={formData} setFormData={setFormData} isDisabled={!editing} />
                         </div>
 
                         <InputMask title='Título do evento' fieldName='customTitle' formData={formData} setFormData={setFormData} isDisabled={!editing} />

@@ -8,8 +8,7 @@ import ModalGeneric from '@/app/components/modal/generic';
 import styles from '@/app/components/modal/generic/index.module.scss';
 import TagList from '@/app/components/tags/tag-list';
 import SYSTEM from '@/app/consts/system';
-import handleGetPropName from '@/app/functions/get.propName';
-import { handleClearFormData, handleLoopFormData, handleSetDropdownOption } from '@/app/functions/set.formState';
+import { handleClearFormData, handleLoopFormData } from '@/app/functions/set.formState';
 import swal from '@/app/functions/swal';
 import { Guid } from 'guid-typescript';
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useState } from 'react';
@@ -49,8 +48,6 @@ export default function EmpresaMembrosModalEdit({
         companyId: user?.companyId
     });
 
-    const setCompanyUserRoleOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.companyUserRole)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setModuleOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.userModules)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     const handleClose = useCallback(() => {
         setSaving(false);
@@ -160,8 +157,9 @@ export default function EmpresaMembrosModalEdit({
                         <Dropdown
                             title='Tipo de colaborador'
                             options={companyUserRoleEnum ?? []}
-                            selectedOption={companyUserRoleEnum?.find(x => x.label === formData.companyUserRole) ?? undefined}
-                            setSelectedOption={setCompanyUserRoleOption}
+                            fieldName='companyUserRole'
+                            formData={formData}
+                            setFormData={setFormData}
                             isDisabled={!editing}
                         />
 
@@ -170,8 +168,9 @@ export default function EmpresaMembrosModalEdit({
                                 <Dropdown
                                     title='Módulos atribuídos'
                                     options={moduleEnum ?? []}
-                                    selectedOption={moduleEnum?.filter(x => formData.userModules?.map(String).includes(String(x.value))) ?? []}
-                                    setSelectedOption={setModuleOption}
+                                    fieldName='userModules'
+                                    formData={formData}
+                                    setFormData={setFormData}
                                     isDisabled={!editing || isAdmSelected}
                                     isMultiple={true}
                                 />

@@ -11,9 +11,8 @@ import styles from '@/app/components/modal/generic/index.module.scss';
 import TagList from '@/app/components/tags/tag-list';
 import SYSTEM from '@/app/consts/system';
 import { handleFormatDateToInputValue } from '@/app/functions/format.date';
-import handleGetPropName from '@/app/functions/get.propName';
 import { handleNormalizeGuidField } from '@/app/functions/normalize.guid';
-import { handleClearFormData, handleLoopFormData, handleSetDropdownOption } from '@/app/functions/set.formState';
+import { handleClearFormData, handleLoopFormData } from '@/app/functions/set.formState';
 import swal from '@/app/functions/swal';
 import useApiGetEnum from '@/app/hooks/api/useApiGetEnum';
 import { useIsModalGrid } from '@/app/hooks/contexts/useGlobalContext';
@@ -95,8 +94,6 @@ export default function EmpresaServiceOrderModalView({ isModalOpen, setIsModalOp
 
     const serviceOrderStatusEnum = useApiGetEnum({ enumName: 'ServiceOrderStatusEnum' });
 
-    const setClientIdOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.clientId ?? '')[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setServiceOrderStatusOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.serviceOrderStatus ?? '')[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     async function handleSave() {
         if (!formData.companyId || !formData.clientId || !formData.title || !formData.serviceOrderStatus) {
@@ -187,10 +184,10 @@ export default function EmpresaServiceOrderModalView({ isModalOpen, setIsModalOp
 
                 <main className={styles.modalContent}>
                     <div className={`${isModalGrid ? styles.grid : 'modal-layout-flex'}`}>
-                        <DropDownCliente editing={editing} clientsDropDown={clientsDropDown} setClientIdOption={setClientIdOption} clientId={formData.clientId} isObligatory={true} showNewClientButton={true} />
+                        <DropDownCliente editing={editing} clientsDropDown={clientsDropDown} formData={formData} setFormData={setFormData} clientId={formData.clientId} isObligatory={true} showNewClientButton={true} />
                         <InputMask title='Título' fieldName='title' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
                         <InputMask type='date' title='Data de execução' fieldName='executionDate' formData={formData} setFormData={setFormData} isDisabled={!editing} />
-                        <Dropdown title='Status da ordem de serviço' options={serviceOrderStatusEnum ?? []} selectedOption={serviceOrderStatusEnum?.find(x => x.value === formData.serviceOrderStatus) ?? undefined} setSelectedOption={setServiceOrderStatusOption} isDisabled={!editing} isObligatory={true} />
+                        <Dropdown title='Status da ordem de serviço' options={serviceOrderStatusEnum ?? []} fieldName='serviceOrderStatus' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
 
                         <div className={`${styles.div} ${styles.full}`}>
                             <label>Observações</label>

@@ -10,8 +10,7 @@ import styles from '@/app/components/modal/generic/index.module.scss';
 import TagList from '@/app/components/tags/tag-list';
 import SYSTEM from '@/app/consts/system';
 import { DATE_STYLE, handleFormatDate } from '@/app/functions/format.date';
-import handleGetPropName from '@/app/functions/get.propName';
-import { handleClearFormData, handleLoopFormData, handleSetDropdownOption } from '@/app/functions/set.formState';
+import { handleClearFormData, handleLoopFormData } from '@/app/functions/set.formState';
 import swal from '@/app/functions/swal';
 import swalLoading from '@/app/functions/swal.loading';
 import { handleTransformArrayToDropdownOptionsGuid } from '@/app/functions/transform.arrayToDropdownOptions';
@@ -57,9 +56,6 @@ export default function EmpresaClientesModalFollowUp({ isModalOpen, setIsModalOp
             setSchedulesOptions(schedulesOptions ?? []);
         }
     }, [schedules]);
-
-    const setClientFollowUpStatusOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.clientFollowUpStatus ?? '')[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setScheduleIdOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.scheduleId ?? '')[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     const handleClose = useCallback(() => {
         setSaving(false);
@@ -215,13 +211,13 @@ export default function EmpresaClientesModalFollowUp({ isModalOpen, setIsModalOp
 
                         {
                             type === 'create' ? (
-                                <Dropdown title='Status do acompanhamento' options={clientFollowUpStatusEnum ?? []} selectedOption={clientFollowUpStatusEnum?.find(x => x.value.toString() === '1')} setSelectedOption={setClientFollowUpStatusOption} isDisabled={true} isObligatory={true} />
+                                <Dropdown title='Status do acompanhamento' options={clientFollowUpStatusEnum ?? []} fieldName='clientFollowUpStatus' formData={formData} setFormData={setFormData} isDisabled={true} isObligatory={true} />
                             ) : (
-                                <Dropdown title='Status do acompanhamento' options={clientFollowUpStatusEnum ?? []} selectedOption={clientFollowUpStatusEnum?.find(x => x.value.toString() === formData?.clientFollowUpStatus?.toString())} setSelectedOption={setClientFollowUpStatusOption} isDisabled={!editing} isObligatory={true} />
+                                <Dropdown title='Status do acompanhamento' options={clientFollowUpStatusEnum ?? []} fieldName='clientFollowUpStatus' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
                             )
                         }
 
-                        <Dropdown title='Este acompanhamento faz parte do <b>agendamento</b> ocorrido em...' options={schedulesOptions ?? []} selectedOption={schedulesOptions?.find(x => x.value.toString() === formData?.scheduleId?.toString())} setSelectedOption={setScheduleIdOption} isDisabled={!editing} />
+                        <Dropdown title='Este acompanhamento faz parte do <b>agendamento</b> ocorrido em...' options={schedulesOptions ?? []} fieldName='scheduleId' formData={formData} setFormData={setFormData} isDisabled={!editing} />
                         <InputImage title='Anexos' fieldName='imagesFormFile' formData={formData} setFormData={setFormData} isDisabled={!editing} placeholder='Selecionar anexos' isMultiple={true} />
                     </div>
                 </main>

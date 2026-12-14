@@ -4,7 +4,7 @@ import { Fetch } from '@/app/api/fetch';
 import ContentLoaderText from '@/app/components/content-loader/text';
 import Icon from '@/app/components/icon';
 import Button from '@/app/components/input/button';
-import Dropdown, { iDropdownOption } from '@/app/components/input/drop-down';
+import Dropdown from '@/app/components/input/drop-down';
 import InputImage from '@/app/components/input/image';
 import InputMask from '@/app/components/input/text';
 import ModalGeneric from '@/app/components/modal/generic';
@@ -15,8 +15,7 @@ import SYSTEM from '@/app/consts/system';
 import { handleFetchCEP } from '@/app/functions/fetch.CEP';
 import { handleFormatDateToInputValue } from '@/app/functions/format.date';
 import { handleGetOnlyNumbers } from '@/app/functions/format.string';
-import handleGetPropName from '@/app/functions/get.propName';
-import { handleClearFormData, handleLoopFormData, handleSetDropdownOption } from '@/app/functions/set.formState';
+import { handleClearFormData, handleLoopFormData } from '@/app/functions/set.formState';
 import swal from '@/app/functions/swal';
 import { handleConvertBase64ToFile } from '@/app/functions/transform.base64';
 import useApiGetEnum from '@/app/hooks/api/useApiGetEnum';
@@ -121,8 +120,6 @@ export default function ModalEmpresaGerenciarView({ isModalOpen, setIsModalOpen,
         });
     }, [isModalOpen, type, company, setIsModalOpen, handleClose]);
 
-    const setCompanyTypeOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.companyType)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
-    const setCountryOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.country ?? '')[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     async function handleSave() {
         if (!formData.name || !formData.email || !formData.phone || !formData.companyType) {
@@ -260,14 +257,14 @@ export default function ModalEmpresaGerenciarView({ isModalOpen, setIsModalOpen,
                         <InputMask title='Nome da empresa' fieldName='name' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
                         <InputMask title='E-mail' fieldName='email' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
                         <InputMask title='Telefone' fieldName='phone' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} mask='(00) 00000-0000' />
-                        <Dropdown title='Tipo' options={companyTypeEnum ?? []} selectedOption={companyTypeEnum?.find(x => x.value.toString() === formData.companyType?.toString())} setSelectedOption={setCompanyTypeOption} isDisabled={!editing} isObligatory={true} />
+                        <Dropdown title='Tipo' options={companyTypeEnum ?? []} fieldName='companyType' formData={formData} setFormData={setFormData} isDisabled={!editing} isObligatory={true} />
 
                         <InputMask title='CEP' fieldName='zipCode' formData={formData} setFormData={setFormData} isDisabled={!editing} mask='00000-000' handleOnChange={(e) => handleGetCEP(e)} />
                         <InputMask title='Rua' fieldName='address' formData={formData} setFormData={setFormData} isDisabled={!editing} />
                         <InputMask title='Número do endereço' fieldName='addressNumber' formData={formData} setFormData={setFormData} isDisabled={!editing} />
                         <InputMask title='Cidade' fieldName='city' formData={formData} setFormData={setFormData} isDisabled={!editing} />
                         <InputMask title='Estado' fieldName='state' formData={formData} setFormData={setFormData} isDisabled={!editing} />
-                        <Dropdown title='País' options={(countries ?? []).map(country => ({ value: country, label: country }))} selectedOption={(countries ?? []).map(country => ({ value: country, label: country })).find(x => x.value === formData.country)} setSelectedOption={setCountryOption} isDisabled={!editing} />
+                        <Dropdown title='País' options={(countries ?? []).map(country => ({ value: country, label: country }))} fieldName='country' formData={formData} setFormData={setFormData} isDisabled={!editing} />
                         <InputImage title='Logo' fieldName='logoFormFile' formData={formData} setFormData={setFormData} isDisabled={!editing} placeholder='Selecionar logo da empresa' />
 
                         {

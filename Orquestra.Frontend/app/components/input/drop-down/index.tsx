@@ -8,12 +8,14 @@ export interface iDropdownOption<T = string | Guid | number> {
     label: string;
 }
 
-interface iProps {
+interface iProps<TForm extends object = Record<string, unknown>> {
     title?: string;
     options: iDropdownOption[];
     isMultiple?: boolean;
-    selectedOption: unknown | iDropdownOption | iDropdownOption[] | null | undefined;
-    setSelectedOption?: Dispatch<SetStateAction<any>>;
+    selectedOption?: unknown | iDropdownOption | iDropdownOption[] | null | undefined;
+    fieldName?: string;
+    formData?: TForm;
+    setFormData?: Dispatch<SetStateAction<TForm>>;
     className?: string;
     showDefaultOption0?: boolean;
     placeholder?: string;
@@ -29,12 +31,14 @@ interface iProps {
     formatOptionLabel?: (option: iDropdownOption) => ReactNode;
 }
 
-export default function Dropdown({
+export default function Dropdown<TForm extends object = Record<string, unknown>>({
     title,
     options,
     isMultiple = false,
     selectedOption,
-    setSelectedOption,
+    fieldName,
+    formData,
+    setFormData,
     className = '',
     placeholder,
     isDisabled = false,
@@ -47,7 +51,7 @@ export default function Dropdown({
     onActionClick,
     handleKeyDown,
     formatOptionLabel
-}: iProps) {
+}: iProps<TForm>) {
 
     const uniqueOptions = useMemo(() => {
         const uniqueOptionsArray = Array.from(new Map(options?.map(option => [getComparableValue(option.value), option])).values()) as iDropdownOption[];
@@ -59,14 +63,30 @@ export default function Dropdown({
     function handleChange(e: SingleValue<iDropdownOption> | MultiValue<iDropdownOption> | null) {
         if (Array.isArray(e)) {
             const values = e.map(option => normalizeStoredValue(option?.value ?? null));
-            (setSelectedOption as Dispatch<SetStateAction<any>> | undefined)?.(values as any);
+            updateSelectedValue(values);
             return;
         }
 
         const singleValue = e as SingleValue<iDropdownOption> | null;
         const value = normalizeStoredValue(singleValue?.value ?? null);
 
-        (setSelectedOption as Dispatch<SetStateAction<any>> | undefined)?.(value as any);
+        updateSelectedValue(value);
+    }
+
+    function updateSelectedValue(value: unknown) {
+        if (fieldName && setFormData) {
+            const currentValue = formData ? (formData as Record<string, unknown>)[fieldName] : undefined;
+            const storesOptionObject = typeof currentValue === 'object'
+                && currentValue !== null
+                && 'value' in currentValue
+                && 'label' in currentValue;
+            const nextValue = storesOptionObject
+                ? uniqueOptions.find(option => getComparableValue(option.value) === getComparableValue(value))
+                    ?? (value === null ? null : { value, label: String(value) })
+                : value;
+
+            setFormData(prev => ({ ...prev, [fieldName]: nextValue }) as TForm);
+        }
     }
 
     // Normaliza valores complexos antes de armazenar, 
@@ -170,7 +190,10 @@ export default function Dropdown({
         return mappedOption ?? (value === null || value === undefined ? null : { value: value as any, label: String(value) });
     }
 
-    const selectValue = normalizeSelectedValue(selectedOption);
+    const currentValue = fieldName && formData
+        ? (formData as Record<string, unknown>)[fieldName]
+        : selectedOption;
+    const selectValue = normalizeSelectedValue(currentValue);
 
     const customStyle: StylesConfig<iDropdownOption, boolean> = {
         control: (base) => ({

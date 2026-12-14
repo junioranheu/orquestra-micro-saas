@@ -10,13 +10,14 @@ import { Dispatch, Fragment, SetStateAction, useEffect, useState } from 'react';
 interface iProps {
     editing: boolean;
     clientsDropDown: iDropdownOption<string | number | Guid>[] | undefined;
-    setClientIdOption: Dispatch<SetStateAction<iDropdownOption<string | number | Guid>[]>>;
     clientId: Guid | null | undefined;
+    formData: object;
+    setFormData: Dispatch<SetStateAction<any>>;
     isObligatory?: boolean;
     showNewClientButton?: boolean;
 }
 
-export default function DropDownCliente({ editing, clientsDropDown, setClientIdOption, clientId, isObligatory = false, showNewClientButton = false }: iProps) {
+export default function DropDownCliente({ editing, clientsDropDown, clientId, formData, setFormData, isObligatory = false, showNewClientButton = false }: iProps) {
 
     const me = useApiGetMe({});
 
@@ -61,8 +62,9 @@ export default function DropDownCliente({ editing, clientsDropDown, setClientIdO
             <Dropdown
                 title='Cliente'
                 options={internalOptions}
-                selectedOption={clientsDropDown?.find(x => x.value.toString() === clientId?.toString())}
-                setSelectedOption={setClientIdOption}
+                fieldName='clientId'
+                formData={formData}
+                setFormData={setFormData}
                 isDisabled={!editing}
                 isObligatory={isObligatory}
                 showAction={showNewClientButton && editing}

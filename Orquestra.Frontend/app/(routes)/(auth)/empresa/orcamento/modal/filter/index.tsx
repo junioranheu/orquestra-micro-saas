@@ -7,10 +7,9 @@ import InputMask from '@/app/components/input/text';
 import ModalGeneric from '@/app/components/modal/generic';
 import styles from '@/app/components/modal/generic/index.module.scss';
 import TagList from '@/app/components/tags/tag-list';
-import handleGetPropName from '@/app/functions/get.propName';
 import handleNormalizeEmptyKeyToId from '@/app/functions/normalize.emptyKeyToId';
 import { handleNormalizeFetchUrl, handleRemoveDuplicateQueryParams } from '@/app/functions/normalize.fetch-url';
-import { handleClearFormData, handleLoopFormData, handleSetDropdownOption } from '@/app/functions/set.formState';
+import { handleClearFormData, handleLoopFormData } from '@/app/functions/set.formState';
 import { useIsModalGrid } from '@/app/hooks/contexts/useGlobalContext';
 import { Guid } from 'guid-typescript';
 import { Dispatch, SetStateAction } from 'react';
@@ -38,7 +37,6 @@ export default function EmpresaQuotesModalFilters({
 }: iProps) {
 
     const [isModalGrid,] = useIsModalGrid();
-    const setClientIdOption = handleSetDropdownOption(modalFilterFormData, setModalFilterFormData, handleGetPropName(modalFilterFormData, x => x.clientId ?? '')[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     function handleSubmit() {
         const normalizedFormData = handleNormalizeEmptyKeyToId(modalFilterFormData, setModalFilterFormData, 'clientId'); // Workaround bizarro para um bug bizarro...
@@ -91,7 +89,7 @@ export default function EmpresaQuotesModalFilters({
                     <div className={`${isModalGrid ? styles.grid : 'modal-layout-flex'}`}>
                         <InputMask title='Título' fieldName='title' formData={modalFilterFormData} setFormData={setModalFilterFormData} />
                         <InputMask type='date' title='Validade' fieldName='validUntil' formData={modalFilterFormData} setFormData={setModalFilterFormData} />
-                        <DropDownCliente editing={true} clientsDropDown={clientsDropDown} setClientIdOption={setClientIdOption} clientId={modalFilterFormData.clientId} />
+                        <DropDownCliente editing={true} clientsDropDown={clientsDropDown} formData={modalFilterFormData} setFormData={setModalFilterFormData} clientId={modalFilterFormData.clientId} />
                     </div>
                 </main>
 

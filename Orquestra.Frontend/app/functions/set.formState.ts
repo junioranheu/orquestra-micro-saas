@@ -16,16 +16,6 @@ export function handleGetValueWithoutMask(e: ChangeEvent<HTMLInputElement>): str
     return e.target.value.replace(/[^\d]/g, '');
 }
 
-function handleNormalizeDropdownUpdateFormField<T, K extends keyof T>(setForm: Dispatch<SetStateAction<T>>, field: K, value: T[K]): void {
-    setForm(prevState => ({ ...prevState, [field]: value }));
-}
-
-export function handleSetDropdownOption<T>(formData: T, setForm: Dispatch<SetStateAction<T>>, field: keyof T | string): Dispatch<SetStateAction<any>> {
-    return (value: SetStateAction<any>) => {
-        handleNormalizeDropdownUpdateFormField(setForm, field as keyof T, typeof value === 'function' ? (value as Function)(formData[field as keyof T] as any) : value);
-    }
-}
-
 // Helpers extras;
 export function handleClearFormData<T>(setForm: Dispatch<SetStateAction<T>>) {
     setForm(prev => {

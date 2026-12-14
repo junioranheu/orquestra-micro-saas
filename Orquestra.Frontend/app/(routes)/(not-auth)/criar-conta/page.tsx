@@ -6,15 +6,12 @@ import { CONSTS_UTILITY, iPlanTypeOutput } from '@/app/api/consts/utility';
 import ImgLogo from '@/app/assets/png/logo.png';
 import Divider from '@/app/components/divider';
 import Button from '@/app/components/input/button';
-import { iDropdownOption } from '@/app/components/input/drop-down';
 import InputMask from '@/app/components/input/text';
 import ROUTES from '@/app/consts/routes';
 import SYSTEM from '@/app/consts/system';
 import { handleCheckIsSupportedBrowser } from '@/app/functions/check.browser';
 import { handleGetFirstName } from '@/app/functions/get.formatUserName';
-import handleGetPropName from '@/app/functions/get.propName';
 import { handleSetCookieAndLogin } from '@/app/functions/set.cookies';
-import { handleSetDropdownOption } from '@/app/functions/set.formState';
 import swal from '@/app/functions/swal';
 import useApiGetEnum from '@/app/hooks/api/useApiGetEnum';
 import useApiRequestToSetterOnUrlChange from '@/app/hooks/api/useApiRequestToSetterOnUrlChange';
@@ -74,7 +71,6 @@ export default function CriarConta() {
     });
 
     const recoverPasswordQuestionEnum = useApiGetEnum({ enumName: 'RecoverPasswordQuestionEnum' });
-    const setRecoverPasswordQuestion = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.recoverPasswordQuestion!)[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     async function handleCreate() {
         const isSupported = handleCheckIsSupportedBrowser();
@@ -176,8 +172,10 @@ export default function CriarConta() {
                             <div className={styles.flexRow}>
                                 <Dropdown
                                     title='Pergunta de segurança'
-                                    options={recoverPasswordQuestionEnum ?? []} selectedOption={recoverPasswordQuestionEnum?.find(x => x.value.toString() === formData.recoverPasswordQuestion?.toString())}
-                                    setSelectedOption={setRecoverPasswordQuestion}
+                                    options={recoverPasswordQuestionEnum ?? []}
+                                    fieldName='recoverPasswordQuestion'
+                                    formData={formData}
+                                    setFormData={setFormData}
                                     isDisabled={isIncognito}
                                     isObligatory={true}
                                     isSearchable={false}

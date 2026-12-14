@@ -5,13 +5,11 @@ import Mascot from '@/app/components/mascot';
 import Tippy from '@/app/components/tool-tip';
 import ROUTES from '@/app/consts/routes';
 import SYSTEM from '@/app/consts/system';
-import handleGetPropName from '@/app/functions/get.propName';
-import { handleSetDropdownOption } from '@/app/functions/set.formState';
 import toast from '@/app/functions/toast';
 import { handleTransformArrayToDropdownOptionsString } from '@/app/functions/transform.arrayToDropdownOptions';
 import { useDashboardRouteShortcut, useIsModalGrid, useShowChatbot, useShowExpandedSidebar, useShowLogsDashboard } from '@/app/hooks/contexts/useGlobalContext';
 import { handleApplyTheme, THEMES } from '@/app/hooks/useTheme';
-import { Dispatch, Fragment, ReactNode, SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import styles from './index.module.scss';
 
 export default function UsuarioConfiguracoesTabPersonalizacao() {
@@ -49,7 +47,7 @@ function ToggleContainer({ toggleInfoContent, handleToggle, boolToggle }: iToggl
 
 function InterfaceCustomizer() {
 
-    const [showMascot, setShowMascot] = useState<boolean>(true);
+    const [showMascot, setShowMascot] = useState<boolean>(false);
     const [showChatbot, setShowChatbot] = useShowChatbot();
     const [showExpandedSidebar, setShowExpandedSidebar] = useShowExpandedSidebar();
     const [isModalGrid, setIsModalGrid] = useIsModalGrid();
@@ -310,7 +308,6 @@ function DashboardButtonCustomizer() {
         route: dashboardRouteShortcut
     });
 
-    const setRouteOption = handleSetDropdownOption(formData, setFormData, handleGetPropName(formData, x => x.route ?? '')[1]) as Dispatch<SetStateAction<iDropdownOption[]>>;
 
     const routeChangeCount = useRef(0);
 
@@ -336,7 +333,7 @@ function DashboardButtonCustomizer() {
                 Altere o botão exibido no dashboard para acessar rapidamente uma funcionalidade importante para você.
             </p>
 
-            <Dropdown title='' options={routesOptions ?? []} selectedOption={routesOptions?.find(x => x.value.toString() === formData?.route?.value.toString())} setSelectedOption={setRouteOption} />
+            <Dropdown title='' options={routesOptions ?? []} fieldName='route' formData={formData} setFormData={setFormData} />
         </div>
     )
 }
