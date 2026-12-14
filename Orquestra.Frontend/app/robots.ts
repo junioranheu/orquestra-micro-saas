@@ -11,7 +11,11 @@ export default function robots(): MetadataRoute.Robots {
                 allow: [
                     ROUTES.LANDING_PAGE,
                     ROUTES.LOGIN,
-                    ROUTES.CRIAR_CONTA
+                    ROUTES.CRIAR_CONTA,
+                    ROUTES.ETC_AJUDA,
+                    ROUTES.ETC_SEGURANCA,
+                    ROUTES.ETC_PRIVACIDADE,
+                    ROUTES.ETC_TERMOS_DE_USO
                 ],
 
                 disallow: [

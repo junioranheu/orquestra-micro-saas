@@ -14,8 +14,8 @@ export const metadata: Metadata = {
     description: PAGE_DESCRIPTION,
 
     robots: {
-        index: true,
-        follow: true
+        index: false,
+        follow: false
     },
 
     openGraph: {

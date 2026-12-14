@@ -97,6 +97,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
 
         operatingSystem: 'Web',
 
+        inLanguage: 'pt-BR',
+
+        url: SYSTEM.URL_BASE,
+
+        image: `${SYSTEM.URL_BASE}/og-image.png`,
+
         offers: {
             '@type': 'AggregateOffer',
             priceCurrency: 'BRL',
