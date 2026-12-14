@@ -64,7 +64,7 @@ public sealed class CreateCompany(CompanyBaseDependencies deps) : CompanyBase(de
             using MemoryStream ms = new();
             await input.LogoFormFile.CopyToAsync(ms);
             company.Logo = ms.ToArray();
-            company.LogoContentType = input.LogoFormFile.ContentType;
+            company.LogoContentType = ValidateAndGetImageContentType(input.LogoFormFile, 3);
         }
         else
         {

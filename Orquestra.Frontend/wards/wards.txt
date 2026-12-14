@@ -1,0 +1,5 @@
+- testar um exceção
+- testar renovação de refresh token
+- testar expiração de token
+- criar um doc objetivo de como funciona a autenticação/autorização
+- criar um doc sobre o BFF e os requests

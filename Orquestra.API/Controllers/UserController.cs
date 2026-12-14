@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Orquestra.API.Filters;
 using Orquestra.Application.UseCases.Auth.Logout;
 using Orquestra.Application.UseCases.Shared;
@@ -43,6 +44,7 @@ public class UserController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(SystemConsts.Policies.RateLimiting)]
     [HttpPost]
     public async Task<ActionResult> Create(UserInput input)
     {
@@ -67,6 +69,7 @@ public class UserController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(SystemConsts.Policies.RateLimiting)]
     [HttpGet("Verify/{token}")]
     public async Task<IActionResult> Verify(string token)
     {

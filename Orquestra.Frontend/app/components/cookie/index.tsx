@@ -1,5 +1,4 @@
 import SYSTEM from '@/app/consts/system';
-import Cookies from 'js-cookie';
 import { useCallback, useEffect, useState } from 'react';
 import './index.css';
 
@@ -21,10 +20,31 @@ export interface iCookieWidgetProps {
 
 const cookieConsentName = 'cookie_gpdr_consent';
 
-export const getCookieConsentValue = () => Cookies.get(cookieConsentName);
+export const getCookieConsentValue = () => {
+    if (typeof document === 'undefined') {
+        return undefined;
+    }
+
+    const cookiePrefix = `${encodeURIComponent(cookieConsentName)}=`;
+    const cookie = document.cookie.split(';').map(value => value.trim()).find(value => value.startsWith(cookiePrefix));
+
+    if (!cookie) {
+        return undefined;
+    }
+
+    const value = cookie.slice(cookiePrefix.length);
+
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return value;
+    }
+};
 
 export const resetCookieConsentValue = (name = cookieConsentName) => {
-    Cookies.remove(name);
+    if (typeof document !== 'undefined') {
+        document.cookie = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+    }
 }
 
 const CookieWidget = (props: iCookieWidgetProps) => {
@@ -55,11 +75,20 @@ const CookieWidget = (props: iCookieWidgetProps) => {
                 cookieSecurity = typeof window !== 'undefined' ? window.location.protocol === 'https:' : true;
             }
 
-            Cookies.set(cookieConsentName, cookieValue, {
-                expires: 365,
-                sameSite: 'lax',
-                secure: cookieSecurity,
-            });
+            const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toUTCString();
+
+            const cookieParts = [
+                `${encodeURIComponent(cookieConsentName)}=${encodeURIComponent(cookieValue)}`,
+                `expires=${expires}`,
+                'path=/',
+                'samesite=lax'
+            ];
+
+            if (cookieSecurity) {
+                cookieParts.push('secure');
+            }
+
+            document.cookie = cookieParts.join('; ');
         },
         [cookieSecurityProp]
     );

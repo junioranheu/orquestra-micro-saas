@@ -13,7 +13,7 @@ public static class RateLimitingConfig
             options.AddPolicy(SystemConsts.Policies.RateLimiting, httpContext =>
             {
                 string userId = httpContext.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? httpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString() ?? "anon";
-                string path = httpContext.Request.Path.Value?.ToLower() ?? "";
+                string path = httpContext.GetEndpoint() is RouteEndpoint endpoint ? endpoint.RoutePattern.RawText?.ToLowerInvariant() ?? string.Empty  : httpContext.Request.Path.Value?.ToLowerInvariant() ?? string.Empty;
                 string key = $"{userId}:{path}";
 
                 return RateLimitPartition.GetTokenBucketLimiter(key, _ =>

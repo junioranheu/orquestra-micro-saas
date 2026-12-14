@@ -16,21 +16,26 @@
 - Entidades, enums e contratos persistentes ficam em `Orquestra.Domain`.
 - EF Core, mensageria, arquivos, email e integracoes ficam em `Orquestra.Infrastructure`.
 - Reutilizar `BaseController`, filtros de autorizacao e `AuthorizeFilter(modules:)`.
+- A API exige autenticacao por padrao; marque somente rotas realmente publicas com `[AllowAnonymous]`.
 - Toda regra de acesso deve ser validada no back-end. O front-end apenas controla visibilidade.
+- Mutacoes via browser passam pelo BFF e precisam encaminhar `Origin`; o webhook Mercado Pago valida assinatura propria.
+- Uploads de imagem aceitam PNG, JPEG, GIF, BMP ou WebP; validar assinatura e manter limites de tamanho.
 - Operacoes que alteram dados exigem verificacao de usuario vinculado, administracao da empresa e modulo.
 - Usar transacoes ou SaveChanges unico quando uma operacao alterar varias entidades.
 - Nao pagar ou alterar plano sem uma confirmacao real de pagamento/webhook; nunca confiar apenas no front-end.
 - Mensagens de erro sao centralizadas em `SystemConsts.Warnings`; nao duplicar textos novos sem necessidade.
 - Executar:
   - `dotnet build Orquestra.sln`
-  - `dotnet test Orquestra.UnitTests/Orquestra.UnitTests.csproj`
-  - `dotnet test Orquestra.IntegrationTests/Orquestra.IntegrationTests.csproj`
+  - `$env:DOTNET_TEST_RUNNER = 'Microsoft.Testing.Platform'`
+  - `dotnet test --project Orquestra.UnitTests/Orquestra.UnitTests.csproj`
+  - `dotnet test --project Orquestra.IntegrationTests/Orquestra.IntegrationTests.csproj`
 
 ## Front-end
 
 - Executar no diretorio `Orquestra.Frontend`.
 - Codigo cliente fica em `app/(routes)`, componentes em `app/components` e hooks em `app/hooks`.
 - Requests passam pelo BFF `/api/bff`; nao usar a URL direta da API no browser.
+- Sessao visual fica em memoria e e hidratada por `/Auth/Me`; autenticacao usa apenas cookie HttpOnly.
 - Usar `Fetch` de `app/api/fetch.ts` para metodos HTTP e estados de loading.
 - Constantes de endpoints ficam em `app/api/consts`.
 - Contextos de autenticacao ficam em `app/contexts`; nao confiar em dados visuais do cookie frontend.

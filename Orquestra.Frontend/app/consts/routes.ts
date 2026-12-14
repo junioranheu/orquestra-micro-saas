@@ -7,6 +7,7 @@ const ROUTES = {
     LOGOUT: '/logout',
     LOGS: '/logs',
     ERRO_403: '/erro/403',
+    ERRO_503: '/erro/503',
     ERRO_404: '/erro/404',
     USUARIO_VERIFICADO: '/usuario/verificado',
     USUARIO_SENHA_REDEFINIDA: '/usuario/senha-redefinida',

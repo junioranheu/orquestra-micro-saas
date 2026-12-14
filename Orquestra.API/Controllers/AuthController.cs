@@ -16,6 +16,7 @@ using Orquestra.Domain.Consts;
 using Orquestra.Domain.Enums;
 using Orquestra.Infrastructure.Services.Env;
 using Orquestra.Infrastructure.Services.Env.Models;
+using System.ComponentModel.DataAnnotations;
 using static Orquestra.Utils.Fixtures.Get;
 
 namespace Orquestra.API.Controllers;
@@ -84,7 +85,7 @@ public class AuthController(
     {
         // Misc;
         Guid userIdAuth = GetUserIdAuth(throwExceptionIfNotAuth: true);
-        string cacheKey = $"key_me_{userIdAuth}";
+        string cacheKey = $"key_me_{userIdAuth}_{checkExpirationDate}";
 
         if (_memoryCache.TryGetValue(cacheKey, out MeOutput? cachedOutput))
         {
@@ -112,7 +113,7 @@ public class AuthController(
         Guid userIdAuth = GetUserIdAuth(throwExceptionIfNotAuth: true);
 
         (CompanyOutput? currentMainCompany, bool _) = await _getCurrentMainCompanyUser.GetCurrentMainCompany(userIdAuth);
-        CompanyOutput currentMainCompanySimple = currentMainCompany.Adapt<CompanyOutput>();
+        CompanyOutput? currentMainCompanySimple = currentMainCompany?.Adapt<CompanyOutput>();
 
         return Ok(currentMainCompanySimple);
     }
@@ -154,8 +155,9 @@ public class AuthController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(SystemConsts.Policies.RateLimiting)]
     [HttpPost("Send/RecoverPassword/{email}")]
-    public async Task<IActionResult> SendRecoverPassword(string email)
+    public async Task<IActionResult> SendRecoverPassword([StringLength(254), EmailAddress] string email)
     {
         if (IsUserAuth())
         {

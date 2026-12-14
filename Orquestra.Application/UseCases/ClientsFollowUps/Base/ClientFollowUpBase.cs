@@ -50,7 +50,7 @@ public partial class ClientFollowUpBase(Context context, ICheckIfUserIsLinkedCom
 
             foreach (var item in input.ImagesFormFile)
             {
-                ValidateMaxSizeFile(file: item, maxMegabytes: 3);
+                ValidateAndGetImageContentType(file: item, maxMegabytes: 3);
             }
         }
 

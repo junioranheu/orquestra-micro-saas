@@ -1,39 +1,66 @@
 
-import { iUser } from '@/app/api/consts/user';
-import SYSTEM from '@/app/consts/system';
-import Cookies from 'js-cookie';
+import { CONSTS_AUTH, iMe, iMeSimple } from '@/app/api/consts/auth';
+import { Fetch } from '@/app/api/fetch';
+import { USER_ROLE_ENUM } from '@/app/enums/userRoleEnum';
 import { createContext, Dispatch, ReactNode, SetStateAction, useEffect, useState } from 'react';
 
+export interface iAuthUser {
+    userId: string;
+    fullName: string;
+    role: USER_ROLE_ENUM;
+    refreshTokenExpirationDate: string;
+}
+
 type UserContextType = {
-    auth: iUser | null;
-    setAuth: Dispatch<SetStateAction<iUser | null>>;
+    auth: iAuthUser | null;
+    setAuth: Dispatch<SetStateAction<iAuthUser | null>>;
 };
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
 
-    const [auth, setAuth] = useState<iUser | null>(null);
+    const [auth, setAuth] = useState<iAuthUser | null>(null);
 
     useEffect(() => {
-        const cookieAuth = Cookies.get(SYSTEM.COOKIE_AUTH_FRONT);
+        let isMounted = true;
 
-        if (cookieAuth) {
-            try {
-                const cookie = JSON.parse(cookieAuth);
-                // console.log(cookie);
+        async function loadSession() {
+            const session = await Fetch.get({ url: CONSTS_AUTH.meSimple, suppressUnauthorizedDialog: true }) as iMeSimple | undefined;
 
-                setAuth(cookie);
-            } catch (err) {
-                console.error('Erro ao parsear cookie auth', err);
-                setAuth(null);
+            if (!isMounted || !session?.isAuth || !session.roles?.length) {
+                return;
             }
+
+            const me = await Fetch.get({ url: `${CONSTS_AUTH.me}?checkExpirationDate=true`, suppressUnauthorizedDialog: true }) as iMe | undefined;
+
+            if (!isMounted) {
+                return;
+            }
+
+            if (!me?.isAuth || !me.roles?.length) {
+                setAuth(null);
+                return;
+            }
+
+            setAuth({
+                userId: me.userId,
+                fullName: me.userName,
+                role: me.roles[0],
+                refreshTokenExpirationDate: String(me.refreshTokenExpirationDate)
+            });
         }
+
+        void loadSession();
+
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
     return (
         <UserContext.Provider value={{ auth, setAuth }}>
             {children}
         </UserContext.Provider>
-    )
+    );
 }

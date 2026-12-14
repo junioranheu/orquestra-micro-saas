@@ -2,12 +2,8 @@ namespace Orquestra.API.Middlewares;
 
 /// <summary>
 /// Middleware de validação de Origin para proteção contra CSRF.
-/// Com SameSite=None, o browser envia cookies cross-origin, permitindo que qualquer site malicioso
-/// faça requests autenticados. Este middleware valida que requests mutantes (POST/PUT/DELETE)
-/// venham de origens permitidas.
-///
-/// Regra: se o header Origin ESTÁ presente e NÃO está na lista de permitidos → bloqueia.
-/// Se Origin está AUSENTE → permite (server-to-server ou same-origin, ambos seguros contra CSRF de browser).
+/// Requests mutantes exigem uma origem permitida ou same-origin.
+/// O webhook do Mercado Pago é isento aqui porque valida assinatura própria.
 /// </summary>
 public sealed class CsrfOriginMiddleware(RequestDelegate next, IConfiguration configuration)
 {
@@ -58,6 +54,12 @@ public sealed class CsrfOriginMiddleware(RequestDelegate next, IConfiguration co
         /// </summary>
         if (MutateMethods.Contains(context.Request.Method))
         {
+            if (context.Request.Path.Equals("/api/CompanyInvoice/MercadoPago/Webhook", StringComparison.OrdinalIgnoreCase))
+            {
+                await _next(context);
+                return;
+            }
+
             /// <summary>
             /// Header Origin enviado pelo browser.
             ///
@@ -67,14 +69,16 @@ public sealed class CsrfOriginMiddleware(RequestDelegate next, IConfiguration co
             string? origin = context.Request.Headers.Origin.ToString();
 
             /// <summary>
-            /// Se existir Origin e ela não estiver
-            /// na whitelist, bloqueamos a request.
+            /// Ausência de Origin também é bloqueada para evitar mutações sem prova de origem.
             /// </summary>
-            if (!string.IsNullOrEmpty(origin) && !_allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
+            string sameOrigin = $"{context.Request.Scheme}://{context.Request.Host}";
+            bool isAllowedOrigin = !string.IsNullOrWhiteSpace(origin) && (_allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase) || string.Equals(origin, sameOrigin, StringComparison.OrdinalIgnoreCase));
+
+            if (!isAllowedOrigin)
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 context.Response.ContentType = "application/json";
-                await context.Response.WriteAsync("{\"Messages\":[\"Origem da requisição não permitida (CSRF protection).\"]}");
+                await context.Response.WriteAsync("{\"Messages\":[\"Origem da requisição ausente ou não permitida.\"]}");
 
                 return;
             }

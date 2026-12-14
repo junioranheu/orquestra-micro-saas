@@ -16,7 +16,6 @@ const SYSTEM = {
     URL_GITHUB: 'https://github.com/junioranheu',
     URL_LINKEDIN: 'https://www.linkedin.com/in/junioranheu/',
 
-    COOKIE_AUTH_FRONT: 'COOKIE_AUTH_FRONT',
     COOKIE_AUTH_BACK: 'COOKIE_AUTH_BACK',
     LOCAL_STORAGE_FONT_SIZE: 'LOCAL_STORAGE_FONT_SIZE',
     LOCAL_STORAGE_SHOW_MASCOT: 'LOCAL_STORAGE_SHOW_MASCOT',

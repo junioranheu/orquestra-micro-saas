@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Orquestra.API.Middlewares;
 using Orquestra.Domain.Consts;
@@ -31,7 +32,8 @@ public static class DependencyAppConfiguration
     }
 
     private static void AddMiddleware(WebApplication app)
-    {
+    {  
+        app.UseMiddleware<RequestCorrelationMiddleware>(); // Correlaciona cada requisição com seus logs e sua resposta;
         app.UseMiddleware<TokenRefreshMiddleware>(); // Esse middleware deve obrigatoriamente vir antes de AddAuth();
         app.UseMiddleware<CsrfOriginMiddleware>(); // ITEM 2/9: Validação de Origin para proteção CSRF;
     }
@@ -184,7 +186,7 @@ public static class DependencyAppConfiguration
 
                 await context.Response.WriteAsync(result);
             }
-        });
+        }).AllowAnonymous();
     }
 
     private static async Task HandleDbInitialize(WebApplication app)

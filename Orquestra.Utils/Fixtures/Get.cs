@@ -602,6 +602,68 @@ public static partial class Get
     }
 
     /// <summary>
+    /// Valida o tamanho e a assinatura do arquivo de imagem e retorna seu tipo MIME.
+    /// </summary>
+    /// <param name="file">Arquivo de imagem a ser validado.</param>
+    /// <param name="maxMegabytes">Tamanho máximo permitido em megabytes.</param>
+    /// <returns>Tipo MIME detectado para PNG, JPEG, GIF, BMP ou WebP.</returns>
+    /// <exception cref="ArgumentNullException">O arquivo informado é nulo.</exception>
+    /// <exception cref="InvalidOperationException">O arquivo excede o tamanho máximo permitido.</exception>
+    /// <exception cref="ArgumentException">O arquivo não possui uma assinatura válida ou tem formato não suportado.</exception>
+    public static string ValidateAndGetImageContentType(IFormFile? file, int maxMegabytes)
+    {
+        ValidateMaxSizeFile(file, maxMegabytes);
+
+        if (file!.Length < 12)
+        {
+            throw new ArgumentException("O arquivo não é uma imagem válida.");
+        }
+
+        byte[] header = new byte[12];
+        using Stream stream = file.OpenReadStream();
+        int offset = 0;
+
+        while (offset < header.Length)
+        {
+            int read = stream.Read(header, offset, header.Length - offset);
+           
+            if (read == 0)
+            {
+                throw new ArgumentException("O arquivo não é uma imagem válida.");
+            }
+
+            offset += read;
+        }
+
+        if (header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+        {
+            return "image/png";
+        }
+
+        if (header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
+        {
+            return "image/jpeg";
+        }
+
+        if (header.AsSpan(0, 6).SequenceEqual("GIF87a"u8) || header.AsSpan(0, 6).SequenceEqual("GIF89a"u8))
+        {
+            return "image/gif";
+        }
+
+        if (header[0] == (byte)'B' && header[1] == (byte)'M')
+        {
+            return "image/bmp";
+        }
+
+        if (header.AsSpan(0, 4).SequenceEqual("RIFF"u8) && header.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+        {
+            return "image/webp";
+        }
+
+        throw new ArgumentException("Formato de imagem não suportado. Envie PNG, JPEG, GIF, BMP ou WebP.");
+    }
+
+    /// <summary>
     /// Converte um array de bytes em uma string Base64 no formato Data URI.
     /// Útil para exibir arquivos binários (como imagens) diretamente no front-end
     /// sem a necessidade de salvar em disco ou expor um endpoint de download.

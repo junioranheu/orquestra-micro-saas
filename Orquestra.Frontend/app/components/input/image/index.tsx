@@ -280,7 +280,7 @@ export default function InputImage<T>({
                     <input
                         ref={fileInputRef}
                         type='file'
-                        accept='image/*'
+                        accept='image/png,image/jpeg,image/gif,image/bmp,image/webp'
                         multiple={isMultiple}
                         className={classes}
                         style={style}
@@ -349,5 +349,5 @@ export default function InputImage<T>({
                 }
             </div>
         </div>
-    )
+    );
 }

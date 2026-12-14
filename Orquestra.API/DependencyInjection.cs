@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.ResponseCompression;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
 using OpenTelemetry.Metrics;
@@ -20,6 +22,7 @@ public static class DependencyInjection
     {
         IWebHostEnvironment env = builder.Environment;
 
+        AddDefaultAuthorizationAndRequestLimits(services, builder);
         AddSwagger(services);
         AddCors(services, builder);
         AddCompression(services);
@@ -31,6 +34,21 @@ public static class DependencyInjection
         AddHealthCheck(services, builder);
 
         return services;
+    }
+
+    private static void AddDefaultAuthorizationAndRequestLimits(IServiceCollection services, WebApplicationBuilder builder)
+    {
+        services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        services.Configure<FormOptions>(options =>
+        {
+            options.MultipartBodyLengthLimit = 12 * 1024 * 1024;
+        });
+
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            options.Limits.MaxRequestBodySize = 12 * 1024 * 1024;
+        });
     }
 
     private static void AddSwagger(IServiceCollection services)

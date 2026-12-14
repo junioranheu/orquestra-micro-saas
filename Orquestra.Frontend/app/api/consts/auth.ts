@@ -20,8 +20,8 @@ export interface iMeSimple {
     userId: string;
     userName: string;
     email: string;
-    roles: string[];
-    rolesStr: USER_ROLE_ENUM[];
+    roles: USER_ROLE_ENUM[];
+    rolesStr: string[];
 }
 
 export interface iMe extends iMeSimple {

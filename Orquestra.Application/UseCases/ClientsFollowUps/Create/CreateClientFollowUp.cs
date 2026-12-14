@@ -4,6 +4,7 @@ using Orquestra.Application.UseCases.ClientsFollowUps.Shared;
 using Orquestra.Application.UseCases.CompanyUsers.CheckIfUserIsLinked;
 using Orquestra.Domain.Entities;
 using Orquestra.Infrastructure.Data;
+using static Orquestra.Utils.Fixtures.Get;
 
 namespace Orquestra.Application.UseCases.ClientsFollowUps.Create;
 
@@ -30,7 +31,7 @@ public sealed class CreateClientFollowUp(Context context, ICheckIfUserIsLinkedCo
                 await item.CopyToAsync(ms);
                 byte[] array = ms.ToArray();
                 clientFollowUp.Images?.Add(array);
-                clientFollowUp.ImagesContentType?.Add(item.ContentType);
+                clientFollowUp.ImagesContentType?.Add(ValidateAndGetImageContentType(item, 3));
             }
         }
         else

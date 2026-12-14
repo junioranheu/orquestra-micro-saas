@@ -9,7 +9,7 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL_BASE || '';
 
 const PUBLIC_PATHS = [
     ROUTES.LANDING_PAGE, ROUTES.ETC_AJUDA, ROUTES.ETC_SEGURANCA,
-    ROUTES.EMPRESA_VERIFICADA, ROUTES.USUARIO_VERIFICADO
+    ROUTES.EMPRESA_VERIFICADA, ROUTES.USUARIO_VERIFICADO, ROUTES.ERRO_503
 ];
 
 const PUBLIC_PATHS_BLOCKED_WITH_TOKEN = [
@@ -32,7 +32,7 @@ export const MODULES_PERMISSIONS: Record<string, string[]> = {
 };
 
 export async function proxy(request: NextRequest) {
-    const token = request.cookies.get(SYSTEM.COOKIE_AUTH_FRONT)?.value;
+    const token = request.cookies.get(SYSTEM.COOKIE_AUTH_BACK)?.value;
     const pathname = request.nextUrl.pathname;
 
     const isPublicPath = PUBLIC_PATHS.some(x => pathname.startsWith(x));
@@ -55,76 +55,116 @@ export async function proxy(request: NextRequest) {
     }
 
     // #4 - Checar se o usuário tem acesso à rota;
-    const hasAccess = await handleCheckUserAccess(token, pathname, request);
+    const access = await handleCheckUserAccess(pathname, request);
 
-    if (!hasAccess) {
-        return NextResponse.redirect(new URL(ROUTES.ERRO_403, request.url));
+    if (access.result === 'unauthenticated') {
+        return withAuthCookieUpdate(NextResponse.redirect(new URL(ROUTES.LOGIN, request.url)), access.authCookieUpdate);
     }
 
-    return NextResponse.next();
+    if (access.result === 'unavailable') {
+        return withAuthCookieUpdate(NextResponse.redirect(new URL(ROUTES.ERRO_503, request.url)), access.authCookieUpdate);
+    }
+
+    if (access.result === 'denied') {
+        return withAuthCookieUpdate(NextResponse.redirect(new URL(ROUTES.ERRO_403, request.url)), access.authCookieUpdate);
+    }
+
+    return withAuthCookieUpdate(NextResponse.next(), access.authCookieUpdate);
 }
 
 export const config = {
     matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };
 
-async function handleCheckUserAccess(token: string, pathname: string, request: NextRequest): Promise<boolean> {
+type AuthCookieUpdate = { value: string; maxAge: number } | { value: ''; maxAge: 0 };
+
+type RouteAccess = {
+    result: 'allowed' | 'denied' | 'unauthenticated' | 'unavailable';
+    authCookieUpdate?: AuthCookieUpdate;
+};
+
+async function handleCheckUserAccess(pathname: string, request: NextRequest): Promise<RouteAccess> {
     try {
-        // #1 - Checa quais permissões o módulo precisa;
-        const mustModulePermissions = MODULES_PERMISSIONS[pathname];
+        const matchingRoute = Object.keys(MODULES_PERMISSIONS).find(route =>
+            pathname === route || pathname.startsWith(`${route}/`)
+        );
+        const mustModulePermissions = matchingRoute ? MODULES_PERMISSIONS[matchingRoute] : undefined;
 
         if (!mustModulePermissions) {
-            return true; // Rota sem restrição explícita;
+            return { result: 'allowed' };
         }
 
-        // #2 - Validar integridade do cookie antes de confiar no conteúdo;
-        let tokenJson: { userId?: string };
-
-        try {
-            tokenJson = JSON.parse(token);
-        } catch {
-            return false; // Cookie corrompido ou forjado;
-        }
-
-        // #3 - Validar que userId é um GUID válido (formato: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx);
-        const guidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-        if (!tokenJson.userId || !guidRegex.test(tokenJson.userId)) {
-            return false; // userId ausente ou inválido;
-        }
-
-        // #4 - Encaminhar o COOKIE_AUTH_BACK ao backend; o endpoint agora é autenticado;
         const authBackCookie = request.cookies.get(SYSTEM.COOKIE_AUTH_BACK)?.value;
 
         if (!authBackCookie) {
-            return false; // Sem cookie HttpOnly = não autenticado;
+            return { result: 'unauthenticated' };
         }
 
         const headers: Record<string, string> = {
             'Accept': 'application/json',
-            'Content-Type': 'application/json',
             'Cookie': `${SYSTEM.COOKIE_AUTH_BACK}=${authBackCookie}`
         };
 
-        // Middleware já roda server-side dentro do Next.js;
-        // Então a request vai direto para API para evitar problemas de dupla proxyagem no BFF;
         const urlMeModulesNormalized = `${BACKEND_URL}${CONSTS_AUTH.meModules.replace(BASE, '')}`;
-        const res = await fetch(urlMeModulesNormalized, { method: 'GET', headers });
-        // console.log(`Resposta request [${urlMeModulesNormalized}]`, res.ok);
+
+        const res = await fetch(urlMeModulesNormalized, {
+            method: 'GET',
+            headers,
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000)
+        });
+
+        const authCookieUpdate = getAuthCookieUpdate(res);
 
         if (!res.ok) {
-            return false;
+            if (res.status === 401 || res.status === 419) {
+                return { result: 'unauthenticated', authCookieUpdate };
+            }
+
+            return { result: res.status >= 500 ? 'unavailable' : 'denied', authCookieUpdate };
         }
 
-        const userModules = await res.json();
+        const userModules: unknown = await res.json();
 
-        // #5 - Checagem: verificar se o usuário tem qualquer permissão necessária (especificamente);
+        if (!Array.isArray(userModules) || !userModules.every(module => typeof module === 'number')) {
+            return { result: 'unavailable', authCookieUpdate };
+        }
+
         const specificModules = mustModulePermissions.filter(role => role !== '*');
         const hasAccess = specificModules.length === 0 ? true : specificModules.some(role => userModules.includes(Number(role)));
 
-        return hasAccess;
-    } catch (err: unknown) {
-        console.error(err);
-        return false;
+        return { result: hasAccess ? 'allowed' : 'denied', authCookieUpdate };
+    } catch {
+        return { result: 'unavailable' };
     }
+}
+
+function getAuthCookieUpdate(response: Response): AuthCookieUpdate | undefined {
+    const setCookies = response.headers.getSetCookie?.() ?? [];
+    const cookieHeader = setCookies.find(cookie => cookie.startsWith(`${SYSTEM.COOKIE_AUTH_BACK}=`));
+
+    if (!cookieHeader) {
+        return undefined;
+    }
+
+    const value = cookieHeader.slice(`${SYSTEM.COOKIE_AUTH_BACK}=`.length).split(';', 1)[0];
+    if (/max-age=0|expires=thu, 01 jan 1970/i.test(cookieHeader)) {
+        return { value: '', maxAge: 0 };
+    }
+
+    return { value, maxAge: 60 * 60 * 24 * 14 };
+}
+
+function withAuthCookieUpdate(response: NextResponse, cookieUpdate?: AuthCookieUpdate) {
+    if (cookieUpdate) {
+        response.cookies.set(SYSTEM.COOKIE_AUTH_BACK, cookieUpdate.value, {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'lax',
+            path: '/',
+            maxAge: cookieUpdate.maxAge
+        });
+    }
+
+    return response;
 }

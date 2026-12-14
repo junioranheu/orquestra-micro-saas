@@ -139,7 +139,7 @@ public partial class CompanyBase(CompanyBaseDependencies deps)
         #region customization
         if (input.LogoFormFile is not null)
         {
-            ValidateMaxSizeFile(file: input.LogoFormFile, maxMegabytes: 3);
+            ValidateAndGetImageContentType(file: input.LogoFormFile, maxMegabytes: 3);
         }
         #endregion
     }

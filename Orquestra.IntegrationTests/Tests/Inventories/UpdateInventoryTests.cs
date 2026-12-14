@@ -45,7 +45,8 @@ public sealed class UpdateInventoryTests
         await sut.Execute(user.UserId, input);
 
         // Assert;
-        Inventory? updated = await context.Inventories.AsNoTracking().FirstOrDefaultAsync(x => x.InventoryId == existing.InventoryId);
+        Inventory? updated = await context.Inventories.AsNoTracking().FirstOrDefaultAsync(x => x.InventoryId == existing.InventoryId, cancellationToken: TestContext.Current.CancellationToken);
+
         Assert.NotNull(updated);
         Assert.Equal(input.Name, updated!.Name);
         Assert.Equal(input.Description, updated.Description);
@@ -76,7 +77,7 @@ public sealed class UpdateInventoryTests
         InventoryInput input = existing.Adapt<InventoryInput>();
         input.CompanyId = company.CompanyId;
 
-        byte[] bytes = Encoding.UTF8.GetBytes("fake-image");
+        byte[] bytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0];
         using MemoryStream stream = new(bytes);
 
         input.ImageFormFile = new FormFile(stream, 0, bytes.Length, "image", "image.png")
@@ -89,7 +90,7 @@ public sealed class UpdateInventoryTests
         await sut.Execute(user.UserId, input);
 
         // Assert;
-        Inventory? updated = await context.Inventories.AsNoTracking().FirstOrDefaultAsync(x => x.InventoryId == existing.InventoryId);
+        Inventory? updated = await context.Inventories.AsNoTracking().FirstOrDefaultAsync(x => x.InventoryId == existing.InventoryId, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(updated);
         Assert.Equal(bytes, updated!.Image);
         Assert.Equal("image/png", updated.ImageContentType);
@@ -124,7 +125,7 @@ public sealed class UpdateInventoryTests
         await sut.Execute(user.UserId, input);
 
         // Assert;
-        Inventory? updated = await context.Inventories.AsNoTracking().FirstOrDefaultAsync(x => x.InventoryId == existing.InventoryId);
+        Inventory? updated = await context.Inventories.AsNoTracking().FirstOrDefaultAsync(x => x.InventoryId == existing.InventoryId, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(updated);
         Assert.Null(updated!.Image);
         Assert.Null(updated.ImageContentType);
@@ -248,7 +249,7 @@ public sealed class UpdateInventoryTests
         GetAllCompanyUserByCompanyId getCompanyUserByCompanyId = new(context);
         CheckIfUserIsLinkedCompanyUser checkIfUserIsLinkedCompanyUser = new(getCompanyUserByCompanyId, httpContextAccessor);
 
-        UpdateInventory updateInventory = new (context, checkIfUserIsLinkedCompanyUser);
+        UpdateInventory updateInventory = new(context, checkIfUserIsLinkedCompanyUser);
 
         return updateInventory;
     }

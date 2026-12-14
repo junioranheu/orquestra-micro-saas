@@ -17,5 +17,5 @@ export default function Erro403() {
                 showHelpPage={true}
             />
         </section>
-    )
+    );
 }

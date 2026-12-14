@@ -67,6 +67,10 @@ const COOKIE_OPTIONS = {
     path: '/'
 };
 
+const MAX_REQUEST_BODY_BYTES = 12 * 1024 * 1024;
+
+class RequestTooLargeError extends Error { }
+
 /**
  * Handler principal do proxy.
  *
@@ -92,11 +96,28 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
         syncAuthCookie(upstreamResponse, nextResponse);
 
         return nextResponse;
-    } catch {
-        return NextResponse.json(
-            { Messages: ['Não foi possível conectar ao servidor. Tente novamente mais tarde.'] },
-            { status: 502 }
+    } catch (error) {
+        const isTooLarge = error instanceof RequestTooLargeError;
+
+        const response = NextResponse.json(
+            { Messages: [isTooLarge ? 'O arquivo ou conteúdo enviado ultrapassa o limite permitido.' : 'Não foi possível conectar ao servidor. Tente novamente mais tarde.'] },
+            { status: isTooLarge ? 413 : 502 }
         );
+
+        const { path = [] } = await params;
+
+        if (request.method === 'DELETE' && path.join('/').toLowerCase() === 'api/auth') {
+            response.cookies.set(SYSTEM.COOKIE_AUTH_BACK, '', {
+                ...COOKIE_OPTIONS,
+                maxAge: 0
+            });
+        }
+
+        if (!isTooLarge) {
+            console.error('BFF request failed', { method: request.method });
+        }
+
+        return response;
     }
 }
 
@@ -141,7 +162,6 @@ async function buildUpstreamRequest(request: NextRequest) {
  *
  * Não repassamos:
  * - host
- * - origin
  * - referer
  *
  * Isso evita problemas de CORS,
@@ -154,6 +174,7 @@ function buildForwardHeaders(request: NextRequest) {
         'accept',
         'content-type',
         'x-internal-key',
+        'origin',
     ];
 
     for (const key of headersToForward) {
@@ -186,7 +207,45 @@ async function buildRequestBody(request: NextRequest) {
         return null;
     }
 
-    return await request.arrayBuffer();
+    const contentLength = Number(request.headers.get('content-length'));
+
+    if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BODY_BYTES) {
+        throw new RequestTooLargeError();
+    }
+
+    if (!request.body) {
+        return null;
+    }
+
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+
+    while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) {
+            break;
+        }
+
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+            await reader.cancel();
+            throw new RequestTooLargeError();
+        }
+
+        chunks.push(value);
+    }
+
+    const body = new Uint8Array(totalBytes);
+    let offset = 0;
+
+    for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+
+    return body.buffer;
 }
 
 /**
@@ -285,9 +344,7 @@ function extractCookieValue(setCookieHeader: string, cookieName: string): string
 
     const endIndex = setCookieHeader.indexOf(';', valueStart);
 
-    return endIndex === -1
-        ? setCookieHeader.substring(valueStart)
-        : setCookieHeader.substring(valueStart, endIndex);
+    return endIndex === -1 ? setCookieHeader.substring(valueStart) : setCookieHeader.substring(valueStart, endIndex);
 }
 
 export const GET = handler;

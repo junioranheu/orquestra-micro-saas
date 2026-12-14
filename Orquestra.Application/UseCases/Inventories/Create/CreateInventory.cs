@@ -4,6 +4,7 @@ using Orquestra.Application.UseCases.Inventories.Base;
 using Orquestra.Application.UseCases.Inventories.Shared;
 using Orquestra.Domain.Entities;
 using Orquestra.Infrastructure.Data;
+using static Orquestra.Utils.Fixtures.Get;
 
 namespace Orquestra.Application.UseCases.Inventories.Create;
 
@@ -27,7 +28,7 @@ public sealed class CreateInventory(Context context, ICheckIfUserIsLinkedCompany
             using MemoryStream ms = new();
             await input.ImageFormFile.CopyToAsync(ms);
             inventory.Image = ms.ToArray();
-            inventory.ImageContentType = input.ImageFormFile.ContentType;
+            inventory.ImageContentType = ValidateAndGetImageContentType(input.ImageFormFile, 3);
         }
         else
         {

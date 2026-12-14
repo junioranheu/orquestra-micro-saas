@@ -9,7 +9,6 @@ using Orquestra.Domain.Entities;
 using Orquestra.Infrastructure.Data;
 using Orquestra.IntegrationTests.Fixtures;
 using Orquestra.IntegrationTests.Fixtures.Mocks;
-using System.Text;
 
 namespace Orquestra.IntegrationTests.Tests.Inventories;
 
@@ -66,7 +65,7 @@ public sealed class CreateInventoryTests
         input.CompanyId = company.CompanyId;
 
         // Simula upload de imagem;
-        byte[] bytes = Encoding.UTF8.GetBytes("fake-image");
+        byte[] bytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0];
         using MemoryStream stream = new(bytes);
 
         input.ImageFormFile = new FormFile(stream, 0, bytes.Length, "image", "image.png")

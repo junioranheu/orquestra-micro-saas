@@ -1,23 +1,16 @@
-import { handleGetDateBrazil } from '@/app/functions/get.date.brazil';
 import swal from '@/app/functions/swal';
 import swalUnauthorized from '@/app/functions/swal.unauthorized';
 import toast from '@/app/functions/toast';
 import NProgress from 'nprogress';
 import { Dispatch, SetStateAction } from 'react';
 
-interface iFetchError {
-    url: string;
-    body?: any;
-    error: string;
-    date: Date;
-}
-
 interface iFetchProps {
     url: string;
-    body?: any;
+    body?: unknown;
     blobExportName?: string;
     isFormData?: boolean;
     setIsRequestLoading?: Dispatch<SetStateAction<boolean>>;
+    suppressUnauthorizedDialog?: boolean;
 }
 
 const HTTP = {
@@ -31,8 +24,8 @@ const HTTP = {
 export const BASE = '/api/bff';
 
 export const Fetch = {
-    async get({ url, blobExportName = '', isFormData = false, setIsRequestLoading }: iFetchProps) {
-        return this.handleRequestAPI({ url, method: HTTP.GET, body: null, blobExportName, isFormData: isFormData, setIsRequestLoading });
+    async get({ url, blobExportName = '', isFormData = false, setIsRequestLoading, suppressUnauthorizedDialog }: iFetchProps) {
+        return this.handleRequestAPI({ url, method: HTTP.GET, body: null, blobExportName, isFormData: isFormData, setIsRequestLoading, suppressUnauthorizedDialog });
     },
 
     async post({ url, body = null, isFormData = false, setIsRequestLoading }: iFetchProps) {
@@ -57,7 +50,8 @@ export const Fetch = {
         body = null,
         blobExportName = '',
         isFormData = false,
-        setIsRequestLoading
+        setIsRequestLoading,
+        suppressUnauthorizedDialog = false
     }: iFetchProps & { method: typeof HTTP[keyof typeof HTTP] }): Promise<T | Blob | undefined> {
         if (!url) {
             return;
@@ -69,8 +63,16 @@ export const Fetch = {
             headers['Content-Type'] = 'application/json';
         }
 
-        const abortController = new AbortController();
-        const { signal } = abortController;
+        let requestBody: BodyInit | undefined;
+
+        if (isFormData) {
+            if (!(body instanceof FormData)) {
+                throw new TypeError('O corpo da requisição deve ser FormData.');
+            }
+            requestBody = body;
+        } else if (body !== null) {
+            requestBody = JSON.stringify(body);
+        }
 
         try {
             if (setIsRequestLoading) {
@@ -81,26 +83,19 @@ export const Fetch = {
             const response = await fetch(url, {
                 method,
                 headers,
-                body: isFormData ? body : body ? JSON.stringify(body) : undefined,
-                signal,
+                body: requestBody,
                 credentials: 'include' // Cookies HttpOnly;
             });
 
-            if (setIsRequestLoading) {
-                NProgress.done();
-                setIsRequestLoading(false);
-            }
-
-            if (signal.aborted) {
-                return undefined;
-            }
-
             // Blob download;
             if (blobExportName) {
-                const blob = await response.blob();
-                // console.log(response.status, 'blob response.status');
+                if (!response.ok) {
+                    swal({ content: await getErrorMessage(response), icon: 'error' });
+                    return;
+                }
 
-                if (!blob.size || response.status === 400) {
+                const blob = await response.blob();
+                if (!blob.size) {
                     swal({ content: 'Não foi possível gerar o arquivo.', icon: 'error' });
                     return;
                 }
@@ -132,25 +127,9 @@ export const Fetch = {
 
             // Sessão expirada (419) ou Unauthorized (401);
             if (response.status === 419 || response.status === 401) {
-                const resError = await response.json();
-                swalUnauthorized(resError?.Messages?.[0] ?? '');
-                return;
-            }
-
-            // Bad request (400) ou Internal error (500) ou Forbidden (403);
-            if (response.status === 400 || response.status === 500 || response.status === 403) {
-                const resError = await response.json();
-                let resErrorStr;
-
-                if (resError?.messages?.length) {
-                    resErrorStr = resError.messages[0];
-                } else if (typeof resError === 'string') {
-                    resErrorStr = resError;
-                } else {
-                    resErrorStr = JSON.stringify(resError) || response.statusText;
+                if (!suppressUnauthorizedDialog) {
+                    swalUnauthorized(await getErrorMessage(response));
                 }
-
-                swal({ content: resErrorStr, icon: 'error' });
                 return;
             }
 
@@ -159,22 +138,19 @@ export const Fetch = {
                 return;
             }
 
-            const responseJson = await response.json();
-
             if (!response.ok) {
-                toast({ content: responseJson.Messages, ms: 7500 });
+                const message = await getErrorMessage(response);
+                toast({ content: message, ms: 7500 });
                 return;
             }
 
-            return responseJson;
-        } catch (error: any) {
-            if (setIsRequestLoading) {
-                NProgress.done();
-                setIsRequestLoading(false);
+            return await response.json() as T;
+        } catch (error: unknown) {
+            if (error instanceof DOMException && error.name === 'AbortError') {
+                return undefined;
             }
 
-            const isApiOffline = error instanceof TypeError || (typeof error?.code === 'string' && error.code === 'ECONNREFUSED');
-            // console.log(isApiOffline, error);
+            const isApiOffline = error instanceof TypeError;
 
             if (isApiOffline) {
                 swal({
@@ -187,30 +163,68 @@ export const Fetch = {
                 return;
             }
 
-            const errorData: iFetchError = {
-                url,
-                body,
-                error: error?.message ?? '-',
-                date: handleGetDateBrazil()
-            };
-
-            console.table(errorData);
-            swal({ content: error, icon: 'error' });
-
-            throw new Error(error?.message ?? error?.statusText);
+            console.error('API request failed');
+            swal({ content: 'Não foi possível concluir a solicitação. Tente novamente.', icon: 'error' });
+            throw error;
         } finally {
-            abortController.abort();
+            if (setIsRequestLoading) {
+                NProgress.done();
+                setIsRequestLoading(false);
+            }
         }
     }
 };
 
-export function handleCheckApiError(result: any): [boolean, string] {
-    if (!result || result?.status === 200 || result?.code === 200) {
+async function getErrorMessage(response: Response): Promise<string> {
+    const requestId = response.headers.get('X-Request-Id');
+    if (response.status >= 500 && requestId) {
+        return `Erro interno. Informe este código ao suporte: ${requestId}`;
+    }
+
+    let responseData: unknown;
+    try {
+        responseData = await response.json();
+    } catch {
+        responseData = undefined;
+    }
+
+    if (typeof responseData === 'string') {
+        return responseData;
+    }
+
+    if (responseData && typeof responseData === 'object') {
+        const data = responseData as { Messages?: unknown; messages?: unknown; message?: unknown; title?: unknown; errors?: unknown };
+        const messages = Array.isArray(data.Messages) ? data.Messages : data.messages;
+        if (Array.isArray(messages) && typeof messages[0] === 'string') {
+            return messages[0];
+        }
+        if (typeof data.message === 'string') {
+            return data.message;
+        }
+        if (typeof data.title === 'string') {
+            return data.title;
+        }
+        if (data.errors && typeof data.errors === 'object') {
+            const validationErrors = Object.values(data.errors).flat();
+            const firstError = validationErrors.find((error): error is string => typeof error === 'string');
+            if (firstError) {
+                return firstError;
+            }
+        }
+    }
+
+    return response.statusText || 'Não foi possível concluir a solicitação.';
+}
+
+export function handleCheckApiError(result: unknown): [boolean, string] {
+    if (!result || typeof result !== 'object') {
         return [false, ''];
     }
 
-    const hasError = (result?.error || result?.status !== 200 || result?.code !== 200) as boolean;
-    const msg = result?.messages?.[0] || result?.error;
+    const value = result as { error?: unknown; status?: unknown; code?: unknown; messages?: unknown };
+    const hasError = Boolean(value.error) || (value.status !== undefined && value.status !== 200) || (value.code !== undefined && value.code !== 200);
+    const messages = Array.isArray(value.messages) ? value.messages : [];
+    const msg = (typeof messages[0] === 'string' ? messages[0] : '') || (typeof value.error === 'string' ? value.error : '');
 
     return [hasError, msg];
 }

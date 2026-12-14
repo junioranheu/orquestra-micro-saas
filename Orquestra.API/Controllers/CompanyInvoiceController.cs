@@ -1,17 +1,17 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Orquestra.API.Filters;
+using Orquestra.Application.UseCases.CompanyInvoices.ConfirmPayment;
 using Orquestra.Application.UseCases.CompanyInvoices.Get;
 using Orquestra.Application.UseCases.CompanyInvoices.Pay;
-using Orquestra.Application.UseCases.CompanyInvoices.ConfirmPayment;
 using Orquestra.Application.UseCases.Shared;
-using Microsoft.Extensions.Options;
+using Orquestra.Domain.Entities;
+using Orquestra.Domain.Enums;
 using Orquestra.Infrastructure.Services.MercadoPago;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Orquestra.Domain.Entities;
-using Orquestra.Domain.Enums;
 
 namespace Orquestra.API.Controllers;
 

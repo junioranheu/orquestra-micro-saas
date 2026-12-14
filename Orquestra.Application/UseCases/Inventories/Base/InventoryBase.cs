@@ -39,7 +39,7 @@ public partial class InventoryBase(Context context, ICheckIfUserIsLinkedCompanyU
 
         if (input.ImageFormFile is not null)
         {
-            ValidateMaxSizeFile(file: input.ImageFormFile, maxMegabytes: 3);
+            ValidateAndGetImageContentType(file: input.ImageFormFile, maxMegabytes: 3);
         }
         #endregion
 

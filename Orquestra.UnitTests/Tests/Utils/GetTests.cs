@@ -8,6 +8,31 @@ namespace Orquestra.UnitTests.Tests.Utils;
 
 public sealed class GetTests
 {
+    [Theory]
+    [InlineData(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0 }, "image/png")]
+    [InlineData(new byte[] { 255, 216, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, "image/jpeg")]
+    [InlineData(new byte[] { 71, 73, 70, 56, 57, 97, 0, 0, 0, 0, 0, 0 }, "image/gif")]
+    [InlineData(new byte[] { 82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80 }, "image/webp")]
+    public void ValidateAndGetImageContentType_WhenSignatureIsSupported_ReturnsCanonicalContentType(byte[] content, string expectedContentType)
+    {
+        using MemoryStream stream = new(content);
+        FormFile file = new(stream, 0, content.Length, "file", "image.bin");
+
+        string contentType = ValidateAndGetImageContentType(file, 3);
+
+        Assert.Equal(expectedContentType, contentType);
+    }
+
+    [Fact]
+    public void ValidateAndGetImageContentType_WhenContentIsNotAnImage_Throws()
+    {
+        byte[] content = System.Text.Encoding.UTF8.GetBytes("not an image");
+        using MemoryStream stream = new(content);
+        FormFile file = new(stream, 0, content.Length, "file", "image.png");
+
+        Assert.Throws<ArgumentException>(() => ValidateAndGetImageContentType(file, 3));
+    }
+
     [Fact]
     public void GetDate_ShouldReturn_UtcNowOrClose()
     {
