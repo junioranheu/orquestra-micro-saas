@@ -28,6 +28,7 @@ using Orquestra.Infrastructure.Services.Env;
 using Orquestra.Infrastructure.Services.GenericCache;
 using Orquestra.Infrastructure.Services.PDF;
 using Orquestra.Infrastructure.Services.Sms;
+using Orquestra.Infrastructure.Services.MercadoPago;
 using System.Text;
 using System.Text.Json;
 using static Orquestra.Utils.Fixtures.Get;
@@ -72,6 +73,10 @@ public static class DependencyInjection
 
         // SMS;
         services.AddHttpClient<ISmsService, SmsService>();
+
+        // Mercado Pago;
+        services.Configure<MercadoPagoSettings>(builder.Configuration.GetSection("MercadoPago"));
+        services.AddHttpClient<IMercadoPagoService, MercadoPagoService>();
 
         // Env;
         services.AddSingleton<IEnvService>(x =>

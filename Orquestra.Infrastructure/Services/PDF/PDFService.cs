@@ -26,7 +26,7 @@ public sealed class PDFService : IPDFService
                 // Configurações globais da página;
                 page.Size(PageSizes.A4);
                 page.Margin(30); 
-                page.DefaultTextStyle(x => x.FontSize(10).FontFamily(Fonts.Arial)); 
+                page.DefaultTextStyle(x => x.FontSize(10));
 
                 // Header;
                 page.Header().Element(container => ComposeHeader(container, titleDocument, logoBytes));

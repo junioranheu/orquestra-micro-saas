@@ -32,4 +32,10 @@ public sealed class CompanyInvoice : Audit
     public string? Description { get; set; } = string.Empty;
 
     public CompanyInvoiceSituationEnum CompanyInvoiceSituation { get; set; } = CompanyInvoiceSituationEnum.Pending;
+
+    [MaxLength(100)]
+    public string? MercadoPagoPreapprovalId { get; set; }
+
+    [MaxLength(100)]
+    public string? MercadoPagoStatus { get; set; }
 }

@@ -281,6 +281,14 @@ namespace Orquestra.Infrastructure.Migrations
                     b.Property<long>("InvoiceNumber")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("MercadoPagoPreapprovalId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("MercadoPagoStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid?>("LastModificationBy")
                         .HasColumnType("uuid");
 

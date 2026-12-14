@@ -75,7 +75,7 @@ public sealed class CreateCompanyInvoice(
     private async Task SendEmail(Company company, CompanyInvoice invoice)
     {
         EnvOutput env = _env.GetUrls();
-        string paymentUrl = $"{env.UrlBackend}/CompanyInvoice/Pay/{invoice.InvoiceNumber}";
+        string paymentUrl = $"{env.UrlFrontend}/empresa/planos-e-faturas";
 
         Dictionary<string, string> values = new()
         {

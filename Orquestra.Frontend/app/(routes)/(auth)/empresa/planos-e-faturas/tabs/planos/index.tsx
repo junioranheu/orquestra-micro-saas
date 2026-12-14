@@ -1,7 +1,7 @@
 'use client';
 import { iMe } from '@/app/api/consts/auth';
 import { CONSTS_COMPANY } from '@/app/api/consts/company';
-import { CONSTS_COMPANY_INVOICE, iCompanyInvoice } from '@/app/api/consts/company-invoice';
+import { CONSTS_COMPANY_INVOICE, iCompanyInvoice, iCompanyInvoicePaginated } from '@/app/api/consts/company-invoice';
 import { CONSTS_UTILITY, iPlanType, iPlanTypeOutput } from '@/app/api/consts/utility';
 import { Fetch } from '@/app/api/fetch';
 import CardCreamWithChildren from '@/app/components/card/cream-with-children';
@@ -9,7 +9,6 @@ import CardSimpleWithChildren from '@/app/components/card/simple-with-children';
 import Tippy from '@/app/components/tool-tip';
 import { handleLaunchConfetti } from '@/app/functions/effect.confetti';
 import swal from '@/app/functions/swal';
-import toast from '@/app/functions/toast';
 import useApiRequestToSetterOnUrlChange from '@/app/hooks/api/useApiRequestToSetterOnUrlChange';
 import { Guid } from 'guid-typescript';
 import Link from 'next/link';
@@ -37,6 +36,25 @@ export default function EmpresaUsoEPlanoTabPlanos({ me }: iProps) {
 function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | undefined }) {
 
     const messageInvoice = 'Ao adquirir um novo plano, uma nova fatura será gerada automaticamente e o plano atual será substituído.';
+    const [invoices, setInvoices] = useState<iCompanyInvoicePaginated>();
+
+    useApiRequestToSetterOnUrlChange<iCompanyInvoicePaginated>({
+        apiUrlRequest: `${CONSTS_COMPANY_INVOICE.get}?companyId=${me?.currentMainCompany?.companyId}&companyInvoiceSituationEnum=1`,
+        setter: setInvoices,
+        hasPaginationInput: true,
+        index: 1,
+        limit: 15
+    });
+
+    async function handlePay(invoice: iCompanyInvoice) {
+        const result = await Fetch.put({
+            url: `${CONSTS_COMPANY_INVOICE.pay}/${invoice.companyInvoiceId}`
+        }) as { checkoutUrl?: string };
+
+        if (result?.checkoutUrl) {
+            window.location.assign(result.checkoutUrl);
+        }
+    }
 
     async function handleChooseNewPlan(plan: iPlanType) {
         swal({
@@ -59,16 +77,7 @@ function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | un
 
                 if (output) {
                     handleLaunchConfetti(5000);
-
-                    swal({
-                        content: `Plano adquirido com sucesso!<br/>O novo plano da sua empresa é o <b>${plan.planTypeDescription.toLowerCase()}</b>.`,
-                        confirmFunction: () => {
-                            handlePay(output);
-                        },
-                        icon: 'success',
-                        confirmBtnText: 'Ok'
-                    });
-
+                    await handlePay(output);
                     return;
                 }
             },
@@ -76,34 +85,6 @@ function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | un
         });
     }
 
-    async function handlePay(e: iCompanyInvoice) {
-        const pendingPayment = 1;
-
-        if (e.companyInvoiceSituation.toString() !== pendingPayment.toString()) {
-            swal({
-                content: 'Apenas faturas <b>pendentes</b> podem ser pagas.',
-                icon: 'warning'
-            });
-
-            return;
-        }
-
-        const output = await Fetch.put({ url: `${CONSTS_COMPANY_INVOICE.pay}/${e.companyInvoiceId}` });
-
-        if (output) {
-            swal({
-                content: 'Fatura foi paga com sucesso.',
-                confirmFunction: () => window.location.reload(),
-                icon: 'success'
-            });
-
-            return;
-        }
-
-        toast({
-            content: 'Não foi possível pagar esta fatura. Tente novamente mais tarde.'
-        });
-    }
 
     function handleGetPlanStatus(plan: iPlanType) {
         const isCurrentPlan = plan.planType.toString() === me?.currentMainCompany?.planType?.toString();
@@ -154,8 +135,8 @@ function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | un
                         <div className={styles.headerItem}>
                             <span className={styles.headerIcon}>🚀</span>
                             <div>
-                                <h5>Ativação imediata</h5>
-                                <p>Seu plano ativo em instantes.</p>
+                                <h5>Ativação segura</h5>
+                                <p>Plano ativo após confirmação do Mercado Pago.</p>
                             </div>
                         </div>
                     </div>
@@ -227,7 +208,22 @@ function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | un
                                             <Link
                                                 href='#'
                                                 className={`${styles.ctaButton} ${isDisabled ? styles.disabled : ''} ${status.isCurrentPlan ? styles.current : ''} ${status.isPaymentPendent ? styles.paymentPending : ''} `}
-                                                onClick={isDisabled ? undefined : () => handleChooseNewPlan(plan)}
+                                                onClick={isDisabled ? undefined : async (event) => {
+                                                    event.preventDefault();
+
+                                                    if (status.isCurrentPlan && status.isPaymentPendent) {
+                                                        const pendingInvoice = invoices?.output?.find(x =>
+                                                            x.planType.toString() === plan.planType.toString()
+                                                        );
+
+                                                        if (pendingInvoice) {
+                                                            await handlePay(pendingInvoice);
+                                                            return;
+                                                        }
+                                                    }
+
+                                                    await handleChooseNewPlan(plan);
+                                                }}
                                             >
                                                 {
                                                     status.isPaymentPendent && status.isCurrentPlan && (

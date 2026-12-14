@@ -2,5 +2,5 @@
 
 public interface IPayCompanyInvoice
 {
-    Task Execute(Guid userIdAuth, Guid companyInvoiceId);
+    Task<string> Execute(Guid userIdAuth, Guid companyInvoiceId);
 }
