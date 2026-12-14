@@ -11,3 +11,9 @@ O projeto nasceu pra atender minha prima e o marido dela (dois super dentistas),
 No back-end, o sistema roda em .NET 11, com segurança forte, logs detalhados, RabbitMQ para mensageria e validações consistentes. No front-end, a aplicação usa Next.js 16, com cookies e middleware pra garantir segurança e fluxo limpo entre as telas.
 
 Resumindo: o Orquestra é a plataforma que junta tudo o que um negócio baseado em agenda precisa — organizada, moderna e feita pra escalar sem drama.
+
+## Documentação
+
+- [Autenticação e autorização](docs/autenticacao-autorizacao.md)
+- [BFF e requests](docs/bff-e-requests.md)
+- [Instruções para a IA do projeto](AGENTS.md)
