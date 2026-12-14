@@ -8,6 +8,6 @@ Por trás da cortina, toda a arquitetura foi feita com muito cuidado: Clean Arch
 
 O projeto nasceu pra atender minha prima e o marido dela (dois super dentistas), mas cresceu pra ser flexível o suficiente pra qualquer operação que precise de uma plataforma estável, escalável e confiável.
 
-No back-end, o sistema roda em .NET 10, com segurança forte, logs detalhados, RabbitMQ para mensageria e validações consistentes. No front-end, a aplicação usa Next.js 16, com cookies e middleware pra garantir segurança e fluxo limpo entre as telas.
+No back-end, o sistema roda em .NET 11, com segurança forte, logs detalhados, RabbitMQ para mensageria e validações consistentes. No front-end, a aplicação usa Next.js 16, com cookies e middleware pra garantir segurança e fluxo limpo entre as telas.
 
 Resumindo: o Orquestra é a plataforma que junta tudo o que um negócio baseado em agenda precisa — organizada, moderna e feita pra escalar sem drama.
