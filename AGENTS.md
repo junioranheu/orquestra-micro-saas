@@ -4,7 +4,6 @@
 
 - Solucao: `Orquestra.sln`
 - Back-end: `Orquestra.API`, `Orquestra.Application`, `Orquestra.Domain`, `Orquestra.Infrastructure`, `Orquestra.Utils`
-- Front-end: `Orquestra.Frontend` (Next.js 16, React 19, TypeScript)
 - Banco principal: PostgreSQL via Entity Framework Core
 - Arquitetura: Clean Architecture + Vertical Slice
 - Comandos: usar PowerShell no Windows
@@ -30,27 +29,9 @@
   - `dotnet test --project Orquestra.UnitTests/Orquestra.UnitTests.csproj`
   - `dotnet test --project Orquestra.IntegrationTests/Orquestra.IntegrationTests.csproj`
 
-## Front-end
-
-- Executar no diretorio `Orquestra.Frontend`.
-- Codigo cliente fica em `app/(routes)`, componentes em `app/components` e hooks em `app/hooks`.
-- Requests passam pelo BFF `/api/bff`; nao usar a URL direta da API no browser.
-- Sessao visual fica em memoria e e hidratada por `/Auth/Me`; autenticacao usa apenas cookie HttpOnly.
-- Usar `Fetch` de `app/api/fetch.ts` para metodos HTTP e estados de loading.
-- Constantes de endpoints ficam em `app/api/consts`.
-- Contextos de autenticacao ficam em `app/contexts`; nao confiar em dados visuais do cookie frontend.
-- Modulos seguem `MODULE_ENUM` e `handleCheckShowElement`.
-- Proibido expor segredo em `NEXT_PUBLIC_*`.
-- Usar componentes existentes (`InputMask`, `Dropdown`, `Button`, `TableGeneric`, `ModalGeneric`) antes de criar novas primitivas.
-- Usar Next Link/Router para navegacao interna e labels acessiveis em botoes e imagens.
-- Executar:
-  - `npm run lint`
-  - `npm run build`
-
 ## Qualidade
 
 - Mudar somente arquivos relacionados a tarefa.
-- Preservar nullable, strict TypeScript e contratos do back-end.
-- Evitar `any`, `@ts-expect-error`, HTML nao sanitizado e estados duplicados.
+- Preservar os contratos entre back-end e front-end.
 - Criar testes para alteracoes de autenticacao, autorizacao, faturamento e operacoes criticas.
 - Validar no menor escopo antes de executar suites completas.
