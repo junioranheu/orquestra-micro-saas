@@ -8,10 +8,7 @@ using static Orquestra.Utils.Fixtures.Get;
 
 namespace Orquestra.Application.UseCases.CompanyInvoices.ConfirmPayment;
 
-public sealed class ConfirmMercadoPagoPayment(
-    Context context,
-    IMercadoPagoService mercadoPago
-) : IConfirmMercadoPagoPayment
+public sealed class ConfirmMercadoPagoPayment(Context context, IMercadoPagoService mercadoPago) : IConfirmMercadoPagoPayment
 {
     public async Task Execute(string resourceId, string resourceType, CancellationToken cancellationToken = default)
     {
@@ -52,7 +49,7 @@ public sealed class ConfirmMercadoPagoPayment(
             return;
         }
 
-        bool isPaid = status.Equals("authorized", StringComparison.OrdinalIgnoreCase)  || status.Equals("approved", StringComparison.OrdinalIgnoreCase);
+        bool isPaid = status.Equals("authorized", StringComparison.OrdinalIgnoreCase) || status.Equals("approved", StringComparison.OrdinalIgnoreCase);
 
         if (!isPaid)
         {

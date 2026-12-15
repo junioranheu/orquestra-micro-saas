@@ -46,13 +46,13 @@ function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | un
         limit: 15
     });
 
-    async function handlePay(invoice: iCompanyInvoice) {
+    async function handlePay(invoice: iCompanyInvoice): Promise<string | undefined> {
         const result = await Fetch.put({
             url: `${CONSTS_COMPANY_INVOICE.pay}/${invoice.companyInvoiceId}`
         }) as { checkoutUrl?: string };
 
         if (result?.checkoutUrl) {
-            window.location.assign(result.checkoutUrl);
+            return result.checkoutUrl;
         }
     }
 
@@ -75,11 +75,18 @@ function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | un
                     isFormData: true
                 }) as iCompanyInvoice;
 
-                if (output) {
-                    handleLaunchConfetti(5000);
-                    await handlePay(output);
+                if (!output?.companyInvoiceId) {
                     return;
                 }
+
+                const checkoutUrl = await handlePay(output);
+
+                if (!checkoutUrl) {
+                    return;
+                }
+
+                handleLaunchConfetti(5000);
+                window.setTimeout(() => window.location.assign(checkoutUrl), 500);
             },
             cancelBtnText: 'Voltar'
         });
@@ -217,7 +224,12 @@ function Plans({ me, plans }: { me: iMe | undefined, plans: iPlanTypeOutput | un
                                                         );
 
                                                         if (pendingInvoice) {
-                                                            await handlePay(pendingInvoice);
+                                                            const checkoutUrl = await handlePay(pendingInvoice);
+
+                                                            if (checkoutUrl) {
+                                                                window.setTimeout(() => window.location.assign(checkoutUrl), 500);
+                                                            }
+
                                                             return;
                                                         }
                                                     }

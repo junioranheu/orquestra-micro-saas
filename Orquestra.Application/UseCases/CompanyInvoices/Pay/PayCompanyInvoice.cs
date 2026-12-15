@@ -17,7 +17,7 @@ public sealed class PayCompanyInvoice(
     IEnvService env
 ) : IPayCompanyInvoice
 {
-    private const bool UseSandbox = true;
+    private const bool UseSandbox = false;
 
     public async Task<string> Execute(Guid userIdAuth, Guid companyInvoiceId)
     {

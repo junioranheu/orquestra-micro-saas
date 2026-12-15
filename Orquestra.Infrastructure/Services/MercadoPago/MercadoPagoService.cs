@@ -57,10 +57,7 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
             throw new InvalidOperationException($"Mercado Pago recusou a assinatura: {content}");
         }
 
-        MercadoPagoPreapprovalResponse? output = JsonSerializer.Deserialize<MercadoPagoPreapprovalResponse>(
-            content,
-            MercadoPagoJson.Options
-        );
+        MercadoPagoPreapprovalResponse? output = JsonSerializer.Deserialize<MercadoPagoPreapprovalResponse>(content, MercadoPagoJson.Options);
 
         return output is null ? null : new MercadoPagoPreapprovalOutput
         {
@@ -112,7 +109,7 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
 
     private void ConfigureHttpClient()
     {
-        string accessToken = Environment.GetEnvironmentVariable("MERCADO_PAGO_ACCESS_TOKEN") ?? _settings.AccessToken;
+        string accessToken = _settings.AccessToken;
 
         if (string.IsNullOrWhiteSpace(accessToken))
         {
@@ -124,16 +121,21 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
         httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 
+    #region classes
     private sealed class MercadoPagoPreapprovalRequest
     {
         [JsonPropertyName("reason")]
         public required string Reason { get; init; }
+
         [JsonPropertyName("external_reference")]
         public required string ExternalReference { get; init; }
+
         [JsonPropertyName("back_url")]
         public required string BackUrl { get; init; }
+
         [JsonPropertyName("payer_email")]
         public required string PayerEmail { get; init; }
+
         [JsonPropertyName("auto_recurring")]
         public required MercadoPagoAutoRecurring AutoRecurring { get; init; }
     }
@@ -142,10 +144,13 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
     {
         [JsonPropertyName("frequency")]
         public int Frequency { get; init; }
+
         [JsonPropertyName("frequency_type")]
         public required string FrequencyType { get; init; }
+
         [JsonPropertyName("transaction_amount")]
         public decimal TransactionAmount { get; init; }
+
         [JsonPropertyName("currency_id")]
         public required string CurrencyId { get; init; }
     }
@@ -154,12 +159,16 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
     {
         [JsonPropertyName("id")]
         public string Id { get; init; } = string.Empty;
+
         [JsonPropertyName("status")]
         public string Status { get; init; } = string.Empty;
+
         [JsonPropertyName("external_reference")]
         public string ExternalReference { get; init; } = string.Empty;
+
         [JsonPropertyName("init_point")]
         public string InitPoint { get; init; } = string.Empty;
+
         [JsonPropertyName("sandbox_init_point")]
         public string SandboxInitPoint { get; init; } = string.Empty;
     }
@@ -168,11 +177,14 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
     {
         [JsonPropertyName("id")]
         public long Id { get; init; }
+
         [JsonPropertyName("status")]
         public string Status { get; init; } = string.Empty;
+
         [JsonPropertyName("external_reference")]
         public string ExternalReference { get; init; } = string.Empty;
     }
+    #endregion
 }
 
 internal static class MercadoPagoJson
