@@ -1,1 +1,2 @@
 - corrigir e validar a integração com o Mercado Pago: MercadoPagoService
+- implementar feature de redeem (código à parte)
