@@ -14,7 +14,6 @@ public sealed class MercadoPagoPreapprovalInput
     public required string PayerEmail { get; init; }
     public required string ExternalReference { get; init; }
     public required string BackUrl { get; init; }
-    public bool UseSandbox { get; init; }
 }
 
 public sealed class MercadoPagoPreapprovalOutput
@@ -22,8 +21,7 @@ public sealed class MercadoPagoPreapprovalOutput
     public string Id { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
     public string ExternalReference { get; init; } = string.Empty;
-    public string InitPoint { get; init; } = string.Empty;
-    public string SandboxInitPoint { get; init; } = string.Empty;
+    public string CheckoutUrl { get; init; } = string.Empty;
 }
 
 public sealed class MercadoPagoPaymentOutput

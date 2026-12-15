@@ -12,21 +12,6 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
 
     public async Task<MercadoPagoPreapprovalOutput?> CreatePreapproval(MercadoPagoPreapprovalInput input, CancellationToken cancellationToken = default)
     {
-        if (input.UseSandbox)
-        {
-            UriBuilder sandboxRedirect = new(input.BackUrl);
-            string query = sandboxRedirect.Query.TrimStart('?');
-            sandboxRedirect.Query = string.IsNullOrEmpty(query) ? "sandbox=true" : $"{query}&sandbox=true";
-
-            return new MercadoPagoPreapprovalOutput
-            {
-                Id = $"sandbox-{Guid.NewGuid():N}",
-                Status = "sandbox",
-                ExternalReference = input.ExternalReference,
-                SandboxInitPoint = sandboxRedirect.Uri.ToString()
-            };
-        }
-
         ConfigureHttpClient();
 
         MercadoPagoPreapprovalRequest request = new()
@@ -64,8 +49,7 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
             Id = output.Id,
             Status = output.Status,
             ExternalReference = output.ExternalReference,
-            InitPoint = output.InitPoint,
-            SandboxInitPoint = output.SandboxInitPoint
+            CheckoutUrl = GetCheckoutUrl(output)
         };
     }
 
@@ -84,8 +68,7 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
             Id = output.Id,
             Status = output.Status,
             ExternalReference = output.ExternalReference,
-            InitPoint = output.InitPoint,
-            SandboxInitPoint = output.SandboxInitPoint
+            CheckoutUrl = GetCheckoutUrl(output)
         };
     }
 
@@ -105,6 +88,12 @@ public sealed class MercadoPagoService(HttpClient httpClient, IOptions<MercadoPa
             Status = output.Status,
             ExternalReference = output.ExternalReference
         };
+    }
+
+    private string GetCheckoutUrl(MercadoPagoPreapprovalResponse response)
+    {
+        bool isTestToken = _settings.AccessToken.StartsWith("TEST-", StringComparison.OrdinalIgnoreCase);
+        return isTestToken ? response.SandboxInitPoint : response.InitPoint;
     }
 
     private void ConfigureHttpClient()
